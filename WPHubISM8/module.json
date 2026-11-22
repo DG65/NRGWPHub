@@ -1,0 +1,20 @@
+{
+    "id": "{4DDDDDF9-339A-4CA6-9270-DDE40DF5FBF3}",
+    "library": "{D81D0DE5-CFA2-4DA3-96ED-1D5F740BD232}",
+    "name": "WPHubISM8",
+    "type": 3,
+    "vendor": "Wolf",
+    "aliases": [
+        "WPHub lokal (Wolf ISM8)",
+        "WPHub local (Wolf ISM8)",
+        "NRG-Stack WPHub (Wolf ISM8)"
+    ],
+    "parentRequirements": [
+        "{C8792760-65CF-4C53-B5C7-A30FCC84FEFE}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{7A1272A4-CBDB-46EF-BFC6-DCF4A53D2FC7}"
+    ],
+    "prefix": "WPISM8"
+}

@@ -1,5 +1,15 @@
 # Changelog — NRG-Stack WPHub
 
+## 0.19.0 (Build 105) — 23.11.2026
+
+- **Neu: zweites Modul „WPHub lokal (Wolf ISM8)“** (`WPHubISM8`, Präfix `WPISM8`, vendor Wolf) für die Wolf-Schnittstelle ISM8i/ISM8e, lokal über einen Server Socket. Grundlage nur die Wolf-Anleitung 3064356_202410 (ab FW 1.90); kein Code aus dem verwaisten Store-Modul net.lorbetzki.wolfism8 (ohne Lizenz). Gegengeprüft mit marcschmiedchen/wolf_ism8 (MIT).
+- Protokoll: Stream-Puffer und Zerlegung nach Frame size (Ursache des alten Fehlers „Undefined array key 10“), Kopfprüfung, jedes SetDatapointValue.Req wird quittiert (auch mit unbekannten Datenpunkten wie 767, die still verworfen werden), beim Verbinden „alle Werte anfordern“, Schreiben per DatapointValue.Ind.
+- 264 Datenpunkte nach Kap. 8.3, KNX-Kodierung nach 8.6, Wolf-Bedeutungen der Programmwahl/Betriebsart nach 8.7. Geräteerkennung über DP 251 (die Tabelle der Anleitung nennt fälschlich 351; beide werden akzeptiert), 355–361; Variablen nur für vorhandene Geräte.
+- Schreiben ab Werk aus, nur bei Änderung, Mindestabstand je Datenpunkt (BM-2-Dauerspeicher).
+- Verträge: `heatpump` 1.19 je Wärmepumpe (bis 4), Energie hochgerechnet (`energyMeasured` false), EMS-Zusatzlauf = 1x Warmwasserladung (DP 194, `failsafeMode` 'maxDuration', ab Werk aus); `ventilation` 1.0 für eine CWL (Abstimmung mit RLTHub läuft).
+- Zweisprachig (eigene `WPHubISM8/locale.json`). Prüfstand `php .tools/test-ism8.php`: 96 Prüfungen inkl. der Beispieltelegramme DP 110 Req/Res (8.4), „alle anfordern“ (8.5) und -30 °C = 8A24 (8.6.5); sechs Mutationen gefangen (u. a. fehlender Puffer).
+- Das Cloud-Modul WPHub ist unverändert. Noch an keinem echten ISM8 getestet.
+
 ## 0.18.4 (Build 104) — 23.11.2026
 
 - **Kronoterm: Variablennamen und Texte jetzt in der Symcon-Sprache (Store-Prüfung, Stable 0.18.2/0.18.3 beanstandet).** Die Namen der frei wählbaren Kronoterm-Zusatzwerte („Kronoterm: <Beschreibung> (R2001)“), die Texte der Statuswerte (Profil-Zuordnungen, z. B. „Warmwasser“, „Fernabschaltung“), die Bitbedeutungen der Störungs- und Warnungsregister und die Hinweise im Auswahlfeld waren englisch, weil die Registertabelle aus dem Handbuch nur englische Beschreibungen trug. Sie werden jetzt zur Laufzeit übersetzt: 412 Beschreibungen, Codetexte und Bitbedeutungen sowie drei Hinweise in `.tools/locale-de.json`. Bestehende Variablen behalten ihren Namen (Namen werden nur beim Anlegen gesetzt), neue Variablen erscheinen in der Symcon-Sprache.

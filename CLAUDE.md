@@ -1233,3 +1233,23 @@ Dirk Allard (Forum: dallard) lieferte am 13.11.2026 eine Kronoterm-Cloud-Anbindu
 - BMS-Registertabelle (`KronotermModbusDefinitions.php`) mit **eigenen** englischen Formulierungen: das Kronoterm-Handbuch trägt einen Urheberrechtshinweis, Registernummern/Faktoren/Codes sind Fakten, Texte nicht wörtlich übernehmen.
 - Lokaler Weg: Kronoterm-Karte im WPModbusHub (RS485/Modbus, liefert Leistung/Energie). Elektrische Leistung/Energie kommen hier nur aus `Ext_PowerVariable`/`Ext_EnergyVariable`.
 - Offen: Test an weiteren Anlagen; Abfragegrenzen der Cloud unbekannt (Sperrfrist bei 403/429 wie bei Vaillant bisher nicht eingebaut, falls Dirk Grenzen meldet nachziehen).
+
+## Zweites Modul: WPHub lokal (Wolf ISM8) (0.19.0, 22.11.2026)
+
+Dietmar-Entscheidung 22.11.2026 (Bericht `Wolf-Anbindungen.md`, Variante A): kein eigenes Wolf-Repo, sondern
+Modul `WPHubISM8` (Präfix `WPISM8`, Anzeigename „WPHub lokal (Wolf ISM8)“, vendor Wolf) in dieser Bibliothek,
+nach dem Muster WPModbusHub + Gateway. Eigene Ordner `WPHubISM8/` mit eigener `locale.json` und `libs/`
+(`WPISM8_Protocol`, `WPISM8_Catalog`, `WPISM8_Text`); das Cloud-Modul `WPHub/` ist unberührt.
+
+- Quelle NUR Wolf-Anleitung 3064356_202410 (lokal: `Hersteller-Doku/Wolf/ISM8i_3064356_202410.*` im Worktree
+  elastic-joliot). Gegenprüfen mit marcschmiedchen/wolf_ism8 (MIT). **Kein Code** aus lorbetzki (keine Lizenz),
+  openHAB (EPL), ism7mqtt/ebusd (GPL).
+- Zwei Fehler der Anleitung, an Hardware geklärt (wolf_ism8): Heizkreis-Erkennung kommt als DP 251, nicht 351;
+  Überschriften 8.7.6/8.7.7 vertauscht. Das Telegramm „alle anfordern“ (8.5) hat Frame size 0x16 bei 12 Bytes:
+  bewusst wie in der Anleitung gesendet.
+- Offene Annahmen für die Tester: ob DP 194 nach der Ladung selbst auf 0 geht (Modul beendet einen eigenen
+  Lauf spätestens nach `EmsRunMaxMinutes`); Skalierung DP 166/167 (wolf_ism8 meldet teils unskalierte Werte ab
+  FW 1.9); Bedeutung „Kesseltemperatur“ bei der WP (als Vorlauf in `mainOutletTempID` verdrahtet).
+- `ventilation`-Eintrag: Abstimmung mit RLTHub-Sitzung läuft (Funktionsname, `Type`/`contractType`, mehrdeutige
+  Temperaturen 164/165 bleiben 0).
+- Tester: dixi00 u. a., Forumstext postet Dietmar selbst (Entwurf im Bericht).

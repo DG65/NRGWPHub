@@ -3,9 +3,9 @@
     "author": "DG65",
     "name": "NRG-Stack WPHub",
     "url": "https://github.com/DG65/NRGWPHub",
-    "version": "0.18.4",
-    "build": 104,
-    "date": 1795467351,
+    "version": "0.19.0",
+    "build": 105,
+    "date": 1795468421,
     "compatibility": {
         "version": "9.0"
     }
