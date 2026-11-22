@@ -1253,3 +1253,15 @@ nach dem Muster WPModbusHub + Gateway. Eigene Ordner `WPHubISM8/` mit eigener `l
 - `ventilation`-Eintrag: Abstimmung mit RLTHub-Sitzung läuft (Funktionsname, `Type`/`contractType`, mehrdeutige
   Temperaturen 164/165 bleiben 0).
 - Tester: dixi00 u. a., Forumstext postet Dietmar selbst (Entwurf im Bericht).
+
+**Nachtrag 22.11.2026 (Rückmeldungen Wolf-Sitzung und RLTHub):**
+- **Smartset-Cloud kommt später als Herstellerzweig in `WPHub`** (wie Kronoterm). Wolf-Fakten, die beide Wege brauchen
+  (Gerätetypen `HG_TYPES`, Programmwahl-/Betriebsart-Texte), liegen als reine Konstanten in
+  `WPHubISM8/libs/WPISM8_Catalog.php` und sind per `require_once __DIR__ . '/../WPHubISM8/libs/WPISM8_Catalog.php'`
+  mitnutzbar; beim Bau des Cloud-Zweigs ggf. in eine gemeinsame Klasse verschieben (Klassenname mit Präfix lassen).
+  `operatingModeNormID` liefert das ISM8 bewusst nicht (KNX „Heat“ deckt Heizen UND Warmwasser ab, kein Raten).
+  `deviceSerial`: das ISM8-Protokoll liefert keine Seriennummer der Wärmepumpe; erst die Cloud kann eine liefern.
+- **ventilation (RLTHub einverstanden):** `contractType`/`contractVersion` mitgeben ist richtig (RLTHub zieht nach),
+  0 bei den mehrdeutigen Temperaturen 164/165 ok (später optional Property „CWL-Modell“). Funktionsname
+  `WPISM8_GetVentilationFunctions` und neues Feld `filterWarningID` (bool, DP 192; RLTHub-Pichler braucht es auch)
+  gehören über EMS ins Feldregister – Anfrage an EMS gestellt, Feld erst nach Eintrag liefern.
