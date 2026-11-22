@@ -6,8 +6,8 @@
 - Protokoll: Stream-Puffer und Zerlegung nach Frame size (Ursache des alten Fehlers „Undefined array key 10“), Kopfprüfung, jedes SetDatapointValue.Req wird quittiert (auch mit unbekannten Datenpunkten wie 767, die still verworfen werden), beim Verbinden „alle Werte anfordern“, Schreiben per DatapointValue.Ind.
 - 264 Datenpunkte nach Kap. 8.3, KNX-Kodierung nach 8.6, Wolf-Bedeutungen der Programmwahl/Betriebsart nach 8.7. Geräteerkennung über DP 251 (die Tabelle der Anleitung nennt fälschlich 351; beide werden akzeptiert), 355–361; Variablen nur für vorhandene Geräte.
 - Schreiben ab Werk aus, nur bei Änderung, Mindestabstand je Datenpunkt (BM-2-Dauerspeicher).
-- Verträge: `heatpump` 1.19 je Wärmepumpe (bis 4), Energie hochgerechnet (`energyMeasured` false), EMS-Zusatzlauf = 1x Warmwasserladung (DP 194, `failsafeMode` 'maxDuration', ab Werk aus); `ventilation` 1.0 für eine CWL (Abstimmung mit RLTHub läuft).
-- Zweisprachig (eigene `WPHubISM8/locale.json`). Prüfstand `php .tools/test-ism8.php`: 96 Prüfungen inkl. der Beispieltelegramme DP 110 Req/Res (8.4), „alle anfordern“ (8.5) und -30 °C = 8A24 (8.6.5); sechs Mutationen gefangen (u. a. fehlender Puffer).
+- Verträge: `heatpump` 1.19 je Wärmepumpe (bis 4), Energie hochgerechnet (`energyMeasured` false), EMS-Zusatzlauf = 1x Warmwasserladung (DP 194, `failsafeMode` 'maxDuration', ab Werk aus); `ventilation` 1.1 für eine CWL in derselben Liste wie die Wärmepumpen (SUITE.md: ein `GetFunctions` je Modul, Filter je Eintrag nach `contractType`), mit `filterWarningID` (DP 192) und `fanFlowUnit` 'm3/h'.
+- Zweisprachig (eigene `WPHubISM8/locale.json`). Prüfstand `php .tools/test-ism8.php`: 99 Prüfungen inkl. der Beispieltelegramme DP 110 Req/Res (8.4), „alle anfordern“ (8.5) und -30 °C = 8A24 (8.6.5); sieben Mutationen gefangen (u. a. fehlender Puffer).
 - Das Cloud-Modul WPHub ist unverändert. Noch an keinem echten ISM8 getestet.
 
 ## 0.18.4 (Build 104) — 23.11.2026

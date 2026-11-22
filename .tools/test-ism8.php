@@ -180,6 +180,14 @@ function inds(WPHubISM8 $m): array
 {
     return array_values(array_filter($m->sent, fn ($s) => substr($s, 10, 2) === "\xF0\xC1"));
 }
+function ventEntries(WPHubISM8 $m): array
+{
+    return array_values(array_filter($m->GetFunctions(), fn ($e) => ($e['contractType'] ?? '') === 'ventilation'));
+}
+function hpEntries(WPHubISM8 $m): array
+{
+    return array_values(array_filter($m->GetFunctions(), fn ($e) => ($e['contractType'] ?? '') === 'heatpump'));
+}
 function newModule(): WPHubISM8
 {
     $m = new WPHubISM8(12345);
@@ -340,7 +348,7 @@ echo "Modul: EMS-Zusatzlauf (1x Warmwasserladung)\n";
 $m->props['EmsControl'] = true;
 $m->ApplyChanges();
 check('Variable OptionalRun angelegt, schaltbar', isset($m->vars['OptionalRun']) && $m->vars['OptionalRun']['action'] === true);
-$e = $m->GetFunctions()[0];
+$e = hpEntries($m)[0];
 check('mit Freigabe: optionalRunID, controllable, failsafeSec 7200', $e['optionalRunID'] === $m->vars['OptionalRun']['id'] && $e['controllable'] === true && $e['failsafeSec'] === 7200);
 $m->props['WriteEnabled'] = false; // EMS-Freigabe gilt unabhaengig vom Schreiben fuer die Bedienung
 $m->sent = [];
@@ -369,19 +377,23 @@ check('Zuruecknehmen bricht einen Handlauf nicht ab', $m->sent === [], $out);
 rx($m, req([[194, "\x00"]]));
 $m->props['EmsControl'] = false;
 $m->ApplyChanges();
-check('Freigabe aus: Variable entfernt, Vertrag ohne Steuerung', !isset($m->vars['OptionalRun']) && $m->GetFunctions()[0]['controllable'] === false);
+check('Freigabe aus: Variable entfernt, Vertrag ohne Steuerung', !isset($m->vars['OptionalRun']) && hpEntries($m)[0]['controllable'] === false);
 
 echo "Modul: Lueftung (ventilation 1.0)\n";
-check('ohne CWL-Werte: kein Eintrag', $m->GetVentilationFunctions() === []);
+check('ohne CWL-Werte: kein Eintrag', ventEntries($m) === []);
 rx($m, req([[148, "\x00"], [149, "\x00"], [163, "\x80"], [166, pack('N', 1500000)], [167, pack('N', 1450000)], [192, "\x00"]]));
-$vent = $m->GetVentilationFunctions();
-check('CWL-Eintrag', count($vent) === 1 && $vent[0]['contractType'] === 'ventilation' && $vent[0]['contractVersion'] === '1.0');
+$vent = ventEntries($m);
+check('CWL-Eintrag in GetFunctions, ventilation 1.1', count($vent) === 1 && $vent[0]['contractType'] === 'ventilation' && $vent[0]['Type'] === 'ventilation' && $vent[0]['contractVersion'] === '1.1');
+check('filterWarningID = DP 192, fanFlowUnit m3/h', $vent[0]['filterWarningID'] === $m->vars['DP192']['id'] && $vent[0]['fanFlowUnit'] === 'm3/h');
+$all = $m->GetFunctions();
+check('heatpump-Eintraege zuerst, jeder Eintrag mit eigenem contractType', count($all) === 2 && $all[0]['contractType'] === 'heatpump' && $all[1]['contractType'] === 'ventilation');
+check('keine zweite Vertragsfunktion', !method_exists($m, 'GetVentilationFunctions'));
 check('Luftmengen 150/145 m³/h', v($m, 'DP166') === 150.0 && v($m, 'DP167') === 145.0 && $vent[0]['fan1FlowID'] === $m->vars['DP166']['id']);
 check('mehrdeutige Temperaturen nicht im Vertrag', $vent[0]['outsideTempID'] === 0 && $vent[0]['supplyTempID'] === 0 && $vent[0]['extractTempID'] === 0);
 
 echo "Modul: Verbindung verloren\n";
 $GLOBALS['ips']['now'] += 3600;
-check('ohne Daten seit 1 h: nicht erreichbar', $m->GetFunctions()[0]['reachable'] === false);
+check('ohne Daten seit 1 h: nicht erreichbar', hpEntries($m)[0]['reachable'] === false);
 rx($m, '', 2);
 check('Verbindungsende: kein Client mehr', $m->attrs['ClientIP'] === '');
 $out = $m->RequestAllValues();

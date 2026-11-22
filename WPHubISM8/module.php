@@ -24,8 +24,8 @@ require_once __DIR__ . '/libs/WPISM8_Catalog.php';
 //    PowerID = Leistungsaufnahme (DP 191/224/237/250), EnergyID daraus
 //    hochgerechnet (energyMeasured false). EMS-Stellhebel nur optionalRunID =
 //    1x Warmwasserladung (DP 194), failsafeMode 'maxDuration', ab Werk aus.
-//  - WPISM8_GetVentilationFunctions(): ventilation 1.0 fuer eine CWL (Abstimmung
-//    mit RLTHub laeuft, siehe CHANGELOG).
+//  - In derselben Liste ein ventilation-1.1-Eintrag fuer eine CWL (SUITE.md: ein
+//    GetFunctions je Modul, jeder Eintrag mit eigenem contractType).
 // Gas-/Oelkessel: nur Variablen, der Verbund hat keinen Kesselvertrag.
 // ===========================================================================
 
@@ -523,14 +523,16 @@ class WPHubISM8 extends IPSModule
                 'failsafeMode'          => 'maxDuration',
             ];
         }
-        return $out;
+        // Lueftung in DERSELBEN Liste (SUITE.md ventilation 1.1: ein GetFunctions je Modul,
+        // Konsumenten filtern je Eintrag nach contractType).
+        return array_merge($out, $this->ventilationEntries());
     }
 
     /**
-     * ventilation-Vertrag 1.0 fuer eine Wolf CWL. DP 164/165 bedeuten je Modell etwas
-     * anderes (Excellent vs. CWL-2), deshalb keine Temperaturfelder im Vertrag.
+     * ventilation-Vertrag 1.1 fuer eine Wolf CWL (Eintrag in GetFunctions). DP 164/165 bedeuten
+     * je Modell etwas anderes (Excellent vs. CWL-2), deshalb keine Temperaturfelder im Vertrag.
      */
-    public function GetVentilationFunctions(): array
+    private function ventilationEntries(): array
     {
         if (WPISM8_Catalog::groupPresent('cwl', $this->detection()) === false
             || ($this->dpVar(148) === 0 && $this->dpVar(149) === 0 && $this->dpVar(166) === 0)) {
@@ -539,7 +541,7 @@ class WPHubISM8 extends IPSModule
         return [[
             'Type'                     => 'ventilation',
             'contractType'             => 'ventilation',
-            'contractVersion'          => '1.0',
+            'contractVersion'          => '1.1',
             'instanceID'               => $this->InstanceID,
             'Caption'                  => IPS_GetName($this->InstanceID) . ' – ' . WPISM8_Text::t('Ventilation'),
             'Measured'                 => true,
@@ -554,6 +556,8 @@ class WPHubISM8 extends IPSModule
             'fan1FlowID'               => $this->dpVar(166),
             'fan2FlowID'               => $this->dpVar(167),
             'faultSummaryID'           => $this->dpVar(148),
+            'filterWarningID'          => $this->dpVar(192),
+            'fanFlowUnit'              => 'm3/h',
             'lastSeenAt'               => $this->ReadAttributeInteger('LastSeenAt'),
             'pollInterval'             => 0,
         ]];

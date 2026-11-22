@@ -1250,8 +1250,11 @@ nach dem Muster WPModbusHub + Gateway. Eigene Ordner `WPHubISM8/` mit eigener `l
 - Offene Annahmen für die Tester: ob DP 194 nach der Ladung selbst auf 0 geht (Modul beendet einen eigenen
   Lauf spätestens nach `EmsRunMaxMinutes`); Skalierung DP 166/167 (wolf_ism8 meldet teils unskalierte Werte ab
   FW 1.9); Bedeutung „Kesseltemperatur“ bei der WP (als Vorlauf in `mainOutletTempID` verdrahtet).
-- `ventilation`-Eintrag: Abstimmung mit RLTHub-Sitzung läuft (Funktionsname, `Type`/`contractType`, mehrdeutige
-  Temperaturen 164/165 bleiben 0).
+- `ventilation` 1.1 (EMS-Entscheid 22.11., SUITE.md c99ad09): KEINE zweite Funktion, der CWL-Eintrag steht in
+  `WPISM8_GetFunctions` hinter den heatpump-Einträgen, jeder mit eigenem `contractType`; `filterWarningID` = DP 192,
+  `fanFlowUnit` 'm3/h'. Mehrdeutige Temperaturen 164/165 bleiben 0. Konsumenten geprüft: EMS/Partners.php filtert nach
+  `contractType`, Dashboard HeatSchema/WPMonitor nach `Type === 'heatpump'`, kennen WPISM8 aber noch nicht (feste
+  GUID-Liste, Modul-GUID {4DDDDDF9-339A-4CA6-9270-DDE40DF5FBF3} müsste dort ergänzt werden).
 - Tester: dixi00 u. a., Forumstext postet Dietmar selbst (Entwurf im Bericht).
 
 **Nachtrag 22.11.2026 (Rückmeldungen Wolf-Sitzung und RLTHub):**
@@ -1262,6 +1265,5 @@ nach dem Muster WPModbusHub + Gateway. Eigene Ordner `WPHubISM8/` mit eigener `l
   `operatingModeNormID` liefert das ISM8 bewusst nicht (KNX „Heat“ deckt Heizen UND Warmwasser ab, kein Raten).
   `deviceSerial`: das ISM8-Protokoll liefert keine Seriennummer der Wärmepumpe; erst die Cloud kann eine liefern.
 - **ventilation (RLTHub einverstanden):** `contractType`/`contractVersion` mitgeben ist richtig (RLTHub zieht nach),
-  0 bei den mehrdeutigen Temperaturen 164/165 ok (später optional Property „CWL-Modell“). Funktionsname
-  `WPISM8_GetVentilationFunctions` und neues Feld `filterWarningID` (bool, DP 192; RLTHub-Pichler braucht es auch)
-  gehören über EMS ins Feldregister – Anfrage an EMS gestellt, Feld erst nach Eintrag liefern.
+  0 bei den mehrdeutigen Temperaturen 164/165 ok (später optional Property „CWL-Modell“). Ergebnis der
+  EMS-Abstimmung siehe oben (ventilation 1.1, eine Liste).
