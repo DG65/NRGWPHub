@@ -1267,3 +1267,7 @@ nach dem Muster WPModbusHub + Gateway. Eigene Ordner `WPHubISM8/` mit eigener `l
 - **ventilation (RLTHub einverstanden):** `contractType`/`contractVersion` mitgeben ist richtig (RLTHub zieht nach),
   0 bei den mehrdeutigen Temperaturen 164/165 ok (später optional Property „CWL-Modell“). Ergebnis der
   EMS-Abstimmung siehe oben (ventilation 1.1, eine Liste).
+- **Darstellungen und Vorlagen (EMS-Regel, Dietmar 23.11.2026, SUITE.md dd38163):** WPISM8 setzt schon nur
+  Darstellungen, keine eigenen Profile. Beim nächsten Release (nicht vorher, Vorher/Nachher-Vergleich) prüfen, wo
+  eine Symcon-Vorlage `VARIABLE_TEMPLATE_*` passt (Temperaturen, Leistung, Energie, Druck) und `presentationFor()`
+  darauf umstellen. Falle laut SUITE.md: `IPS_GetVariablePresentation` liefert TEMPLATE nicht mit.
