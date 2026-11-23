@@ -348,7 +348,7 @@ trait WPHUB_KronotermTrait
         if (!IPS_VariableProfileExists($profile)) {
             IPS_CreateVariableProfile($profile, VARIABLETYPE_INTEGER);
             foreach (($definition['choices'] ?? []) as $code => $meaning) {
-                IPS_SetVariableProfileAssociation($profile, (int)$code, (string)$meaning, '', -1);
+                IPS_SetVariableProfileAssociation($profile, (int)$code, WPHUB_Text::ausFormular((string)$meaning), '', -1);
             }
         }
         return $profile;

@@ -97,9 +97,11 @@ final class WPHUB_KronotermModbusProfiles
             return WPHUB_Text::t('Kronoterm additional value: %s', $path);
         }
         $number = (string)substr($path, strlen('main.ModbusReg['), -1);
-        $description = (string)$definition['label'];
-        if (strlen($description) > 90) {
-            $description = substr($description, 0, 87) . '...';
+        // Fund Store-Review 20./23.11.2026: die Registerbeschreibung ist ein englischer Quelltext und wird
+        // wie alle Tabellenwerte uebersetzt (Deutsch in .tools/locale-de.json), erst dann gekuerzt.
+        $description = WPHUB_Text::ausFormular((string)$definition['label']);
+        if (mb_strlen($description) > 90) {
+            $description = mb_substr($description, 0, 87) . '...';
         }
         return WPHUB_Text::t('Kronoterm: %s (R%s)', $description, $number);
     }
@@ -121,7 +123,7 @@ final class WPHUB_KronotermModbusProfiles
             $mask = 1 << (int)$index;
             $known |= $mask;
             if (($bits & $mask) !== 0) {
-                $labels[] = 'b' . $index . ': ' . $description;
+                $labels[] = 'b' . $index . ': ' . WPHUB_Text::ausFormular((string)$description);
             }
         }
         for ($index = 0; $index < 16; $index++) {
@@ -139,7 +141,7 @@ final class WPHUB_KronotermModbusProfiles
         if ($def === null || ($def['kind'] ?? '') !== 'code') return null;
         if (!is_numeric($value) || floor((float)$value) !== (float)$value) return null;
         $key = (string)(int)$value;
-        return isset($def['choices'][$key]) ? (string)$def['choices'][$key] : WPHUB_Text::t('Undocumented code %s', $key);
+        return isset($def['choices'][$key]) ? WPHUB_Text::ausFormular((string)$def['choices'][$key]) : WPHUB_Text::t('Undocumented code %s', $key);
     }
 
     public static function displayValue(string $path, array $entry): string

@@ -229,13 +229,13 @@ final class WPHUB_KronotermExtraCatalog
             $number = substr($path, strlen('main.ModbusReg['), -1);
             $page = (int)($bms['page'] ?? 0);
             $source = WPHUB_Text::t('Kronoterm BMS manual 17-20-4023-04, register %s, page %d', $number, $page);
-            $meaning = (string)($bms['label'] ?? '');
+            $meaning = WPHUB_Text::ausFormular((string)($bms['label'] ?? ''));
             if (!empty($bms['bits'])) {
                 $source .= '; ' . WPHUB_Text::t('bits described on page %d', (int)($bms['bit_page'] ?? $page));
                 $meaning .= '; ' . WPHUB_Text::t('bit field with %d documented meanings', count($bms['bits']));
             }
             if (!empty($bms['note'])) {
-                $meaning .= '; ' . (string)$bms['note'];
+                $meaning .= '; ' . WPHUB_Text::ausFormular((string)$bms['note']);
             }
             return [$meaning, $source];
         }

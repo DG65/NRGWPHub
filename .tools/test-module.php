@@ -2712,6 +2712,25 @@ $walkForm = function ($node, string $src) use (&$walkForm, &$srcTexts): void {
     }
 };
 $walkForm(json_decode((string)file_get_contents(__DIR__ . '/../WPHub/form.json'), true), 'form.json');
+// Kronoterm-Registertabelle: Beschreibungen, Codetexte, Bitbedeutungen und Hinweise sind englische Quelltexte in einer
+// PHP-Tabelle (kein t()-Aufruf) und werden zur Laufzeit mit ausFormular() uebersetzt. Fund Store-Review 20./23.11.2026:
+// Variablennamen der Kronoterm-Anbindung waren nicht lokalisiert. Deshalb zaehlen sie hier als Quelltexte.
+$krDefs = require __DIR__ . '/../WPHub/libs/KronotermModbusDefinitions.php';
+$krDefTexte = 0;
+foreach ($krDefs as $krDef) {
+    foreach (array_merge([$krDef['label'] ?? ''], array_values($krDef['choices'] ?? []), array_values($krDef['bits'] ?? []), [$krDef['note'] ?? '']) as $krText) {
+        if (is_string($krText) && $krText !== '') {
+            $srcTexts[$krText] = 'KronotermModbusDefinitions.php';
+            $krDefTexte++;
+        }
+    }
+}
+check('Kronoterm-Registertabelle: Beschreibungen, Codetexte und Bitbedeutungen als Quelltexte erfasst', $krDefTexte > 400, (string)$krDefTexte);
+// Verhalten, nicht nur Tabelle: die Texte erscheinen in der Symcon-Sprache (hier Deutsch)
+check('Kronoterm-Variablenname erscheint deutsch (Register 2001)', WPHUB_KronotermModbusProfiles::variableLabel('main.ModbusReg[2001]') === 'Kronoterm: Aktive Betriebsfunktion (R2001)', WPHUB_KronotermModbusProfiles::variableLabel('main.ModbusReg[2001]'));
+check('Kronoterm-Codetext erscheint deutsch (Register 2001, Code 1 = Warmwasser)', WPHUB_KronotermModbusProfiles::codeText('main.ModbusReg[2001]', 1) === 'Warmwasser', (string)WPHUB_KronotermModbusProfiles::codeText('main.ModbusReg[2001]', 1));
+check('Kronoterm-Bitbedeutung erscheint deutsch (Register 2002, Bit 0)', strpos((string)WPHUB_KronotermModbusProfiles::bitfieldText('main.ModbusReg[2002]', 1), 'Zusatzquelle freigegeben') !== false, (string)WPHUB_KronotermModbusProfiles::bitfieldText('main.ModbusReg[2002]', 1));
+check('Kronoterm-Variablenname bleibt auch bei laengerer Beschreibung kuerzbar (Zeichen statt Bytes)', mb_strlen(WPHUB_KronotermModbusProfiles::variableLabel('main.ModbusReg[2361]')) < 130);
 check('Quelltexte gefunden (t()-Aufrufe und form.json)', count($srcTexts) > 200, (string)count($srcTexts));
 check('Jeder t()-Aufruf hat einen Text als Literal (sonst fehlt er in der Prüfung)', $dynamischeAufrufe === [], implode(', ', array_slice($dynamischeAufrufe, 0, 5)));
 check('Kein deutscher Text im Code ausserhalb von t() (Umlaute, deutsche Sätze)', $deutscherCode === [], implode(' | ', array_slice($deutscherCode, 0, 4)) . ' (' . count($deutscherCode) . ')');
