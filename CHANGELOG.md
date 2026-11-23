@@ -1,6 +1,6 @@
 # Changelog — NRG-Stack WPHub
 
-## 0.18.4 — unveröffentlicht (vorbereitet 23.11.2026)
+## 0.18.4 (Build 104) — 23.11.2026
 
 - **Kronoterm: Variablennamen und Texte jetzt in der Symcon-Sprache (Store-Prüfung, Stable 0.18.2/0.18.3 beanstandet).** Die Namen der frei wählbaren Kronoterm-Zusatzwerte („Kronoterm: <Beschreibung> (R2001)“), die Texte der Statuswerte (Profil-Zuordnungen, z. B. „Warmwasser“, „Fernabschaltung“), die Bitbedeutungen der Störungs- und Warnungsregister und die Hinweise im Auswahlfeld waren englisch, weil die Registertabelle aus dem Handbuch nur englische Beschreibungen trug. Sie werden jetzt zur Laufzeit übersetzt: 412 Beschreibungen, Codetexte und Bitbedeutungen sowie drei Hinweise in `.tools/locale-de.json`. Bestehende Variablen behalten ihren Namen (Namen werden nur beim Anlegen gesetzt), neue Variablen erscheinen in der Symcon-Sprache.
 - Die Beschreibung im Variablennamen wird jetzt erst übersetzt und dann in Zeichen (nicht Bytes) auf 90 Zeichen gekürzt.
