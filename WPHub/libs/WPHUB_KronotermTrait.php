@@ -70,7 +70,7 @@ trait WPHUB_KronotermTrait
         $user = trim($this->ReadPropertyString('KR_Username'));
         $pass = $Password !== '' ? $Password : (string)$this->ReadPropertyString('KR_Password');
         if ($user === '' || $pass === '') {
-            $say(WPHUB_Text::t('❌ Please enter the username above and apply, then enter the password here and log in.'));
+            $say(WPHUB_Text::t('❌ Please enter the username in the form and apply, then enter the password here and log in.'));
             return;
         }
         try {

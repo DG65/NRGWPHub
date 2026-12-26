@@ -1951,11 +1951,12 @@ $attrs = new ReflectionProperty($mod, 'attributes');
 $attrs->setAccessible(true);
 check('Anmeldung: das Passwort steht in keinem Attribut und keiner Eigenschaft', strpos(json_encode([$attrs->getValue($mod), $GLOBALS['ips']['properties']]), 'Vai-Geheim-77') === false);
 check('Anmeldung: der Aktualisierungs-Takt läuft danach (früher über ApplyChanges)', $mod->GetTimerInterval('WPHUB_UpdateTimer') > 0, (string)$mod->GetTimerInterval('WPHUB_UpdateTimer'));
-check('Anmeldung: Eingabefeld wird geleert, Ergebnis steht auch unten beim Knopf', ($GLOBALS['ips']['formFieldUpdates']['VAI_LoginPassword']['value'] ?? null) === '' && strpos($GLOBALS['ips']['formFieldUpdates']['VAI_LoginResult']['caption'] ?? '', '✅') === 0);
+check('Anmeldung: Eingabefeld wird geleert, Ergebnis steht auch im Anmeldefenster', ($GLOBALS['ips']['formFieldUpdates']['VAI_LoginPassword']['value'] ?? null) === '' && strpos($GLOBALS['ips']['formFieldUpdates']['VAI_LoginResult']['caption'] ?? '', '✅') === 0);
 $formV = json_decode($mod->GetConfigurationForm(), true);
 $vis = fn (string $area, string $n) => findFormElement($formV[$area], $n)['visible'] ?? null;
-check('Formular: nur das Anmeldefeld des gewählten Herstellers, nach Anmeldung eingeklappt', $vis('actions', 'VAI_LoginPanel') === true && $vis('actions', 'CC_LoginPanel') === false && $vis('actions', 'KR_LoginPanel') === false
-    && findFormElement($formV['actions'], 'VAI_LoginPanel')['expanded'] === false);
+$popup = findFormElement($formV['elements'], 'VAI_LoginPopup');
+check('Formular: Anmeldefenster im Vaillant-Abschnitt, Passwort geht als Parameter an die Anmeldung', $popup !== null && ($popup['type'] ?? '') === 'PopupButton'
+    && strpos(json_encode($popup['popup']['items'] ?? []), 'WPHUB_LoginVaillantWithPassword($id, $VAI_LoginPassword);') !== false && ($formV['actions'] ?? []) === []);
 check('Formular: ohne altes gespeichertes Passwort kein Passwortfeld in den Einstellungen', $vis('elements', 'VAI_Password') === false);
 $GLOBALS['ips']['properties']['VAI_Password'] = 'alt';
 $formV = json_decode($mod->GetConfigurationForm(), true);

@@ -3,10 +3,10 @@
 ## 0.19.1 — noch nicht veröffentlicht
 
 - **Das Modul schreibt seine Eigenschaften nicht mehr selbst** (Store-Richtlinie „Eigenschaften gehören dem Nutzer“; Anstoß: EMS-Umfrage zu den Toolkit-Modulen). Betroffen waren das Leeren der Passwörter nach der Anmeldung und die Zuordnung je Gerät.
-- **Anmeldung:** Passwortfeld und Knopf stehen jetzt unten im Formular (`actions`), je gewähltem Hersteller. Das Passwort wird nicht mehr in den Einstellungen gespeichert. Neue Funktionen `WPHUB_LoginWithPassword`, `WPHUB_LoginVaillantWithPassword`, `WPHUB_KronotermLoginWithPassword`; die bisherigen ohne Parameter bleiben und nutzen ein noch gespeichertes Passwort. Ein solches Altfeld wird nur dann angezeigt, damit du es selbst löschen kannst. Kronoterm speichert die Zugangsdaten weiterhin im Attribut `KR_Credentials`.
+- **Anmeldung:** Das Passwort wird im Anmeldefenster (`PopupButton`) im Abschnitt des Herstellers eingegeben und direkt an die Anmeldefunktion übergeben (SUITE.md 9l). Das Passwort wird nicht mehr in den Einstellungen gespeichert. Neue Funktionen `WPHUB_LoginWithPassword`, `WPHUB_LoginVaillantWithPassword`, `WPHUB_KronotermLoginWithPassword`; die bisherigen ohne Parameter bleiben und nutzen ein noch gespeichertes Passwort. Ein solches Altfeld wird nur dann angezeigt, damit du es selbst löschen kannst. Kronoterm speichert die Zugangsdaten weiterhin im Attribut `KR_Credentials`.
 - **Zuordnung je Gerät** liegt im Attribut `DeviceManagedByMap`; die bisherige Eigenschaft gilt weiter, solange dort nichts gespeichert ist.
 - Takt und Status werden nach der Anmeldung direkt gesetzt (bisher als Nebenwirkung des `IPS_ApplyChanges()`).
-- **An keiner echten Konsole geprüft:** ob der Knopf unten den Inhalt des Passwortfelds erhält. Vor dem Release an einer Instanz ausprobieren.
+- **An keiner echten Konsole geprüft:** ob der Knopf im Anmeldefenster den Inhalt des Passwortfelds erhält und „Übernehmen“ davon unberührt bleibt. Vor dem Release an einer Instanz ausprobieren.
 
 ## 0.19.0 (Build 105) — 23.11.2026
 

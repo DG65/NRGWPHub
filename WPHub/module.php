@@ -356,7 +356,7 @@ class WPHub extends IPSModule
                 'caption'  => WPHUB_Text::t('🆕 New in version %s', self::NEWS_VERSION),
                 'expanded' => true,
                 'items'    => [
-                    ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🔑 The password is now entered at the bottom of the form under "Log in" and is no longer stored in the settings. Existing logins stay as they are.')],
+                    ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🔑 The password is now entered in a login window and is no longer stored in the settings. Existing logins stay as they are.')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🌡️ New: Kronoterm heat pumps via the Kronoterm Cloud (read only). Choose "Kronoterm" in the panel "🏭 Manufacturer", log in, and pick any additional Cloud values you want as variables. Built on a contribution by Dirk Allard; tested so far on one system.')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🌐 The module is now bilingual (German/English): form, messages, notes and the names of new variables follow the Symcon language.')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 📈 Logging in the Symcon archive is no longer switched on automatically. In the "General" section there is the button "Enable logging for the measured values", so you enable it deliberately (Symcon review). Logging that is already enabled stays untouched.')],
@@ -387,15 +387,7 @@ class WPHub extends IPSModule
         $this->updateFormElement($form['elements'], 'PanasonicPanel', ['visible' => ($manufacturer === 'panasonic')]);
         $this->updateFormElement($form['elements'], 'VaillantPanel', ['visible' => ($manufacturer === 'vaillant')]);
         $this->updateFormElement($form['elements'], 'KronotermPanel', ['visible' => ($manufacturer === 'kronoterm')]);
-        // Anmeldefelder stehen in `actions` (Eingabefelder ohne Eigenschaft, SUITE.md): nur der
-        // gewaehlte Hersteller, aufgeklappt solange noch nicht angemeldet.
-        $loggedIn = [
-            'CC' => $manufacturer === 'panasonic' && $this->tokenBundle() !== null,
-            'VAI' => $manufacturer === 'vaillant' && $this->vaillantTokenBundle() !== null,
-            'KR' => $manufacturer === 'kronoterm' && $this->kronotermCredentialsPresent(),
-        ];
-        foreach (['CC' => 'panasonic', 'VAI' => 'vaillant', 'KR' => 'kronoterm'] as $short => $name) {
-            $this->updateFormElement($form['actions'], $short . '_LoginPanel', ['visible' => ($manufacturer === $name), 'expanded' => !$loggedIn[$short]]);
+        foreach (['CC', 'VAI', 'KR'] as $short) {
             // Aus frueheren Versionen noch gespeichertes Passwort: nur dann zeigen, der Nutzer loescht es selbst.
             $this->updateFormElement($form['elements'], $short . '_Password', ['visible' => ((string)$this->ReadPropertyString($short . '_Password') !== '')]);
         }
@@ -901,7 +893,7 @@ class WPHub extends IPSModule
     }
 
     /**
-     * Anmeldung mit dem Passwort aus dem Eingabefeld unten im Formular. Das Passwort wird nirgends
+     * Anmeldung mit dem Passwort aus dem Anmeldefenster (SUITE.md 9l). Das Passwort wird nirgends
      * gespeichert. Ohne Eingabe gilt ein noch aus frueheren Versionen gespeichertes Passwort.
      */
     public function LoginWithPassword(string $Password)
@@ -916,7 +908,7 @@ class WPHub extends IPSModule
         $email = trim($this->ReadPropertyString('CC_Email'));
         $pass  = $Password !== '' ? $Password : (string)$this->ReadPropertyString('CC_Password');
         if ($email === '' || $pass === '') {
-            $say(WPHUB_Text::t('❌ Please enter the e-mail above and apply, then enter the password here and log in.'));
+            $say(WPHUB_Text::t('❌ Please enter the e-mail in the form and apply, then enter the password here and log in.'));
             return;
         }
 
@@ -2057,7 +2049,7 @@ class WPHub extends IPSModule
         $email = trim($this->ReadPropertyString('VAI_Email'));
         $pass  = $Password !== '' ? $Password : (string)$this->ReadPropertyString('VAI_Password');
         if ($email === '' || $pass === '') {
-            $say(WPHUB_Text::t('❌ Please enter the e-mail above and apply, then enter the password here and log in.'));
+            $say(WPHUB_Text::t('❌ Please enter the e-mail in the form and apply, then enter the password here and log in.'));
             return;
         }
 

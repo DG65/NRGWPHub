@@ -23,7 +23,7 @@ WPHub verbindet Symcon mit Wärmepumpen-Herstellerclouds und stellt gefundene Ge
 
 Panasonic läuft seit mehreren Builds an einem echten Konto (Aquarea, Standardadapter STD_ADP-TAW1). Vaillant ist an zwei echten Anlagen von Testern bestätigt (tli-Regler und vrc700-Regler).
 
-- **Anmeldung** an der Panasonic Comfort Cloud (Auth0/PKCE-Handshake wie die offizielle App; Konto wie in der App). Das Passwort gibst du ganz unten im Formular unter „Anmelden“ ein. Es dient nur der einmaligen Anmeldung und wird nicht gespeichert — gespeichert bleibt nur der Zugangsschlüssel (Hinweis: Symcon verschlüsselt Attribute nicht at rest). Konten mit Zwei-Faktor-Authentifizierung werden noch nicht unterstützt.
+- **Anmeldung** an der Panasonic Comfort Cloud (Auth0/PKCE-Handshake wie die offizielle App; Konto wie in der App). Das Passwort gibst du im Anmeldefenster ein (Knopf „Anmelden …“). Es dient nur der einmaligen Anmeldung und wird nicht gespeichert — gespeichert bleibt nur der Zugangsschlüssel (Hinweis: Symcon verschlüsselt Attribute nicht at rest). Konten mit Zwei-Faktor-Authentifizierung werden noch nicht unterstützt.
 - **Gerätesuche:** Aquarea-Wärmepumpen des Kontos werden automatisch gefunden; Klimageräte bindet WPHub bewusst nicht ein.
 - **Reichhaltige Variablen je Wärmepumpe:** Erreichbarkeit, Betrieb (roh + normiertes Verbund-Enum), Außentemperatur, Warmwasser (Ist/Soll), Heizzonen (Ist/Soll), Flüsterbetrieb, Leistungsbetrieb, Eco-/Komfortmodus, Abtaubetrieb, Urlaubstimer, Notbetrieb, Fehleranzahl/-text sowie Tagesenergie (Heizen/Kühlen/Warmwasser/Gesamt, rein informativ).
 - **Steuerhoheit je Gerät** (`managedBy`): koexistiert bewusst mit [HeishaMon](https://github.com/DG65/NRGHeishaMon) an derselben Anlage — je Wärmepumpe wählbar, wer tatsächlich regelt.

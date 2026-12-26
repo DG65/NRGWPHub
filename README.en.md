@@ -23,7 +23,7 @@ WPHub connects Symcon to heat pump manufacturer clouds and makes the devices it 
 
 Panasonic has been running on a real account for several builds (Aquarea, standard adapter STD_ADP-TAW1). Vaillant is confirmed on two real systems by testers (tli controller and vrc700 controller).
 
-- **Login** to the Panasonic Comfort Cloud (Auth0/PKCE handshake like the official app; same account as in the app). You enter the password at the bottom of the form under "Log in". It is only used for the one-time login and is not stored — only the access key is kept (note: Symcon does not encrypt attributes at rest). Accounts with two-factor authentication are not supported yet.
+- **Login** to the Panasonic Comfort Cloud (Auth0/PKCE handshake like the official app; same account as in the app). You enter the password in the login window (button "Log in …"). It is only used for the one-time login and is not stored — only the access key is kept (note: Symcon does not encrypt attributes at rest). Accounts with two-factor authentication are not supported yet.
 - **Device search:** the Aquarea heat pumps of the account are found automatically; WPHub deliberately does not include air conditioners.
 - **Rich variables per heat pump:** reachability, operation (raw + normalized family enum), outdoor temperature, hot water (actual/setpoint), heating zones (actual/setpoint), quiet mode, powerful mode, eco/comfort mode, defrost mode, holiday timer, emergency modes, error count/text and daily energy (heating/cooling/hot water/total, informational only).
 - **Control authority per device** (`managedBy`): deliberately coexists with [HeishaMon](https://github.com/DG65/NRGHeishaMon) on the same system — per heat pump you choose who actually regulates.
