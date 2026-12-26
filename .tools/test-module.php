@@ -2732,6 +2732,8 @@ $walkForm = function ($node, string $src) use (&$walkForm, &$srcTexts): void {
     }
 };
 $walkForm(json_decode((string)file_get_contents(__DIR__ . '/../WPHub/form.json'), true), 'form.json');
+// Typ-Spalte (SUITE.md): der Modulname aus module.json zaehlt als Quelltext.
+$srcTexts[(string)json_decode((string)file_get_contents(__DIR__ . '/../WPHub/module.json'), true)['name']] = 'module.json';
 // Kronoterm-Registertabelle: Beschreibungen, Codetexte, Bitbedeutungen und Hinweise sind englische Quelltexte in einer
 // PHP-Tabelle (kein t()-Aufruf) und werden zur Laufzeit mit ausFormular() uebersetzt. Fund Store-Review 20./23.11.2026:
 // Variablennamen der Kronoterm-Anbindung waren nicht lokalisiert. Deshalb zaehlen sie hier als Quelltexte.

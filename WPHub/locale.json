@@ -878,7 +878,8 @@
             "Steps: 1. Enter the e-mail above and apply → 2. Click \"Log in …\" and enter the password in the window → 3. Switch on \"WPHub active\" and apply.": "Ablauf: 1. E-Mail eintragen und übernehmen → 2. „Anmelden …“ drücken und das Passwort im Fenster eingeben → 3. „WPHub aktiv“ einschalten und übernehmen.",
             "• 🔑 The password is now entered in a login window and is no longer stored in the settings. Existing logins stay as they are.": "• 🔑 Das Passwort gibst du jetzt in einem Anmeldefenster ein, es wird nicht mehr in den Einstellungen gespeichert. Bestehende Anmeldungen bleiben, wie sie sind.",
             "❌ Please enter the e-mail in the form and apply, then enter the password here and log in.": "❌ Bitte zuerst im Formular die E-Mail eintragen und übernehmen, dann hier das Passwort eingeben und anmelden.",
-            "❌ Please enter the username in the form and apply, then enter the password here and log in.": "❌ Bitte zuerst im Formular den Benutzernamen eintragen und übernehmen, dann hier das Passwort eingeben und anmelden."
+            "❌ Please enter the username in the form and apply, then enter the password here and log in.": "❌ Bitte zuerst im Formular den Benutzernamen eintragen und übernehmen, dann hier das Passwort eingeben und anmelden.",
+            "WPHub": "NRG-Stack WPHub"
         }
     }
 }

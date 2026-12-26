@@ -31,7 +31,7 @@ require_once __DIR__ . '/libs/WPISM8_Catalog.php';
 
 class WPHubISM8 extends IPSModule
 {
-    private const VERSION = '0.19.0';
+    private const VERSION = '0.19.1';
     private const NEWS_VERSION = '0.19.0';
 
     private const SERVER_SOCKET = '{8062CF2B-600E-41D6-AD4B-1BA66C32D6ED}';
