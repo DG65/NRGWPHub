@@ -1148,7 +1148,12 @@ $applyControl->invoke($mod, 'HPOTHER_Fluesterbetrieb', 'Fluesterbetrieb', 1, $de
 check('Anderes Geraet (managedBy weiterhin wphub): Cloud-Aufruf geht durch', count($ctrl->controlCalls) === 1);
 check('Anderes Geraet: Variable wird gesetzt', ($GLOBALS['ips']['variables']['HPOTHER_Fluesterbetrieb']['value'] ?? null) === 1);
 
-$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}';
+$resetOwner = function ($m): void {
+    $w = new ReflectionMethod(WPHub::class, 'WriteAttributeString');
+    $w->setAccessible(true);
+    $w->invoke($m, 'DeviceManagedByMap', '');
+};
+$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}'; $resetOwner($mod);
 
 // ---------------------------------------------------------------------------
 echo "Block 4e: MeterHub-Erkennung (Funktionszuordnung \"Waermepumpe\")\n";
@@ -1315,18 +1320,24 @@ echo "Block 4g: Steuerhoheit je Geraet (managedBy, contractVersion 1.19)\n";
 $deviceManagedBy = new ReflectionMethod(WPHub::class, 'deviceManagedBy');
 $deviceManagedBy->setAccessible(true);
 
+$resetOwner($mod);
 // Unbekannt/leer -> Standard 'wphub'.
-$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}';
+$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}'; $resetOwner($mod);
 check('deviceManagedBy() ohne Eintrag: Standard wphub', $deviceManagedBy->invoke($mod, $prefix) === 'wphub');
 
 // Ungueltiger Wert -> faellt sicher auf Standard zurueck (kein Fremdwort haengt fest).
 $GLOBALS['ips']['properties']['DeviceManagedBy'] = json_encode([$prefix => 'irgendwas']);
 check('deviceManagedBy() mit ungueltigem Wert: Standard wphub', $deviceManagedBy->invoke($mod, $prefix) === 'wphub');
 
+// Bestand: die alte Eigenschaft gilt, solange nichts ueber das Formular gesetzt wurde.
+$GLOBALS['ips']['properties']['DeviceManagedBy'] = json_encode([$prefix => 'other']);
+check('Bestand: ohne Attribut gilt die alte Eigenschaft DeviceManagedBy', $deviceManagedBy->invoke($mod, $prefix) === 'other');
+$GLOBALS['ips']['applied'] = false;
+$propertyBefore = $GLOBALS['ips']['properties']['DeviceManagedBy'];
 // SetManagedBy() persistiert einen gueltigen Wert.
 $mod->SetManagedBy($prefix, 'heishamon');
 check('SetManagedBy() persistiert gueltigen Wert', $deviceManagedBy->invoke($mod, $prefix) === 'heishamon');
-check('SetManagedBy() ruft ApplyChanges auf', ($GLOBALS['ips']['applied'] ?? false) === true);
+check('SetManagedBy() schreibt keine Eigenschaft und ruft kein ApplyChanges auf (Store-Richtlinie)', ($GLOBALS['ips']['applied'] ?? false) === false && $GLOBALS['ips']['properties']['DeviceManagedBy'] === $propertyBefore);
 
 // SetManagedBy() mit ungueltigem Wert faellt auf den Standard zurueck, statt
 // Muell in die Property zu schreiben.
@@ -1382,11 +1393,11 @@ $deviceManagedByIsExplicit->setAccessible(true);
 $managedByNeedsAttention = new ReflectionMethod(WPHub::class, 'managedByNeedsAttention');
 $managedByNeedsAttention->setAccessible(true);
 
-$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}';
+$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}'; $resetOwner($mod);
 check('Ohne gesetzten Wert: deviceManagedByIsExplicit() = false', $deviceManagedByIsExplicit->invoke($mod, $prefix) === false);
 $mod->SetManagedBy($prefix, 'wphub');
 check('Nach explizitem Setzen (auch auf Standard): deviceManagedByIsExplicit() = true', $deviceManagedByIsExplicit->invoke($mod, $prefix) === true);
-$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}';
+$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}'; $resetOwner($mod);
 
 // Ohne aktive HeishaMon-Instanz: keine Luecke, auch wenn nichts gesetzt ist.
 check('managedByNeedsAttention() ohne HeishaMon: leer', $managedByNeedsAttention->invoke($mod) === []);
@@ -1410,19 +1421,12 @@ $formResolved = json_decode($mod->GetConfigurationForm(), true);
 $selectResolved = findFormElement($formResolved['elements'], 'ManagedBy_' . $prefix);
 check('Select-Caption ohne Warnung nach explizitem Setzen', strpos($selectResolved['caption'] ?? '', '⚠️') === false, $selectResolved['caption'] ?? 'null');
 
-// Store-Review-Fund (HeishaMon, 28.09.2026): IPS_ApplyChanges() gefolgt von
-// UpdateFormField() auf dieselbe Formular-Session ist wirkungslos (ApplyChanges
-// laedt das offene Formular automatisch neu, siehe SetManagedBy()-Kommentar).
-// SetManagedBy() ruft deshalb KEIN UpdateFormField() mehr fuer die Select-
-// Caption auf -- die korrekte Beschriftung kommt stattdessen vom automatischen
-// Formular-Reload (bereits oben ueber einen frischen GetConfigurationForm()-
-// Aufruf geprueft). Diese Pruefung verhindert, dass die fruehere, tatsaechlich
-// wirkungslose UpdateFormField()-Anweisung wieder eingebaut wird.
-check('SetManagedBy() ruft KEIN UpdateFormField() fuer die Select-Caption mehr auf (Store-Review-Fund)', !isset($GLOBALS['ips']['formFieldUpdates']['ManagedBy_' . $prefix]));
+// Ohne ApplyChanges() laedt das Formular nicht neu, die Beschriftung wird deshalb direkt nachgezogen.
+check('SetManagedBy() aktualisiert die Beschriftung im offenen Formular', strpos($GLOBALS['ips']['formFieldUpdates']['ManagedBy_' . $prefix]['caption'] ?? '', '⚠️') === false && isset($GLOBALS['ips']['formFieldUpdates']['ManagedBy_' . $prefix]));
 
 $GLOBALS['ips']['heishaMonInstances'] = [];
 $GLOBALS['ips']['heishaMonInstanceStatus'] = [];
-$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}';
+$GLOBALS['ips']['properties']['DeviceManagedBy'] = '{}'; $resetOwner($mod);
 
 // ---------------------------------------------------------------------------
 echo "Block 4h: Formular-Konvention (\"Wozu dieses Modul?\" + \"Über dieses Modul\")\n";
@@ -1919,10 +1923,10 @@ check('vaillantSystemsCache(): abgelaufener Cache loest erneuten getHomes()-Aufr
 // noch innerhalb der TTL waere (z. B. neu hinzugefuegte Anlage im
 // myVAILLANT-Konto zwischen zwei manuellen Anmeldungen) -- Cache absichtlich
 // "warm" vorbelegen, um zu pruefen, dass LoginVaillant() ihn trotzdem verwirft.
-$loginVaillant = new ReflectionMethod(WPHub::class, 'LoginVaillant');
+$loginVaillant = new ReflectionMethod(WPHub::class, 'LoginVaillantWithPassword');
 $loginVaillant->setAccessible(true);
 $GLOBALS['ips']['properties']['VAI_Email'] = 'test@example.com';
-$GLOBALS['ips']['properties']['VAI_Password'] = 'geheim';
+$GLOBALS['ips']['properties']['VAI_Password'] = '';
 $fakeVaiLogin = new FakeVaillant('germany');
 $fakeVaiLogin->loginResult = ['accessToken' => 'tok', 'refreshToken' => 'ref', 'expiresAt' => time() + 3600];
 $fakeVaiLogin->homesResult = [['systemId' => 'sys-login-1', 'homeName' => 'Login-Test']];
@@ -1934,14 +1938,29 @@ $GLOBALS['ips']['vaillantClientFactory'] = function () use ($fakeVaiLogin) {
 $writeAttrInt->invoke($mod, 'VAI_SystemsCacheAt', time()); // Cache "gerade eben" aufgefrischt
 $GLOBALS['ips']['applied'] = false;
 $GLOBALS['ips']['formUpdatesAfterApply'] = 0;
-$loginVaillant->invoke($mod);
+$GLOBALS['ips']['formFieldUpdates'] = [];
+$propsBeforeLogin = $GLOBALS['ips']['properties'];
+$GLOBALS['ips']['properties']['Manufacturer'] = 'vaillant';
+$GLOBALS['ips']['properties']['WPHUB_Active'] = true;
+$loginVaillant->invoke($mod, 'Vai-Geheim-77');
 check('LoginVaillant() ruft getHomes() trotz warmem Cache auf (erzwungene Neusuche)', $fakeVaiLogin->homesCalls === 1);
-// Store-Review-Checkliste 9l: ApplyChanges() laedt das Formular neu, jedes
-// UpdateFormField() danach geht verloren -- das Passwort wird deshalb als
-// LETZTER Schritt verworfen.
-check('LoginVaillant(): Passwort-Property danach leer', ($GLOBALS['ips']['properties']['VAI_Password'] ?? null) === '');
-check('LoginVaillant(): ApplyChanges() wurde ausgeloest', ($GLOBALS['ips']['applied'] ?? false) === true);
-check('LoginVaillant(): nach ApplyChanges() KEIN UpdateFormField() mehr (Checkliste 9l)', ($GLOBALS['ips']['formUpdatesAfterApply'] ?? -1) === 0, (string)($GLOBALS['ips']['formUpdatesAfterApply'] ?? 'null'));
+// Store-Richtlinie: das Modul schreibt keine Eigenschaften; das Passwort kommt aus dem Eingabefeld
+// und wird nirgends gespeichert. Den Takt setzte frueher ApplyChanges(), jetzt die Anmeldung selbst.
+check('Anmeldung: keine Eigenschaft geschrieben, kein ApplyChanges()', ($GLOBALS['ips']['properties']['VAI_Password'] ?? null) === '' && ($GLOBALS['ips']['applied'] ?? false) === false);
+$attrs = new ReflectionProperty($mod, 'attributes');
+$attrs->setAccessible(true);
+check('Anmeldung: das Passwort steht in keinem Attribut und keiner Eigenschaft', strpos(json_encode([$attrs->getValue($mod), $GLOBALS['ips']['properties']]), 'Vai-Geheim-77') === false);
+check('Anmeldung: der Aktualisierungs-Takt läuft danach (früher über ApplyChanges)', $mod->GetTimerInterval('WPHUB_UpdateTimer') > 0, (string)$mod->GetTimerInterval('WPHUB_UpdateTimer'));
+check('Anmeldung: Eingabefeld wird geleert, Ergebnis steht auch unten beim Knopf', ($GLOBALS['ips']['formFieldUpdates']['VAI_LoginPassword']['value'] ?? null) === '' && strpos($GLOBALS['ips']['formFieldUpdates']['VAI_LoginResult']['caption'] ?? '', '✅') === 0);
+$formV = json_decode($mod->GetConfigurationForm(), true);
+$vis = fn (string $area, string $n) => findFormElement($formV[$area], $n)['visible'] ?? null;
+check('Formular: nur das Anmeldefeld des gewählten Herstellers, nach Anmeldung eingeklappt', $vis('actions', 'VAI_LoginPanel') === true && $vis('actions', 'CC_LoginPanel') === false && $vis('actions', 'KR_LoginPanel') === false
+    && findFormElement($formV['actions'], 'VAI_LoginPanel')['expanded'] === false);
+check('Formular: ohne altes gespeichertes Passwort kein Passwortfeld in den Einstellungen', $vis('elements', 'VAI_Password') === false);
+$GLOBALS['ips']['properties']['VAI_Password'] = 'alt';
+$formV = json_decode($mod->GetConfigurationForm(), true);
+check('Formular: ein altes gespeichertes Passwort wird zum Löschen angezeigt', (findFormElement($formV['elements'], 'VAI_Password')['visible'] ?? null) === true);
+$GLOBALS['ips']['properties'] = $propsBeforeLogin;
 unset($GLOBALS['ips']['vaillantClientFactory']);
 // Aufraeumen: LoginVaillant() hat VAI_Token/VAI_SystemsCache* gesetzt, das
 // wuerde sonst nachfolgende Tests (z. B. "vaillantTokenBundle() ohne Token")
@@ -3028,8 +3047,13 @@ $GLOBALS['ips']['formUpdatesAfterApply'] = 0;
 $krLogin->invoke($mod);
 $krCred = json_decode((string)$readAttr->invoke($mod, 'KR_Credentials'), true);
 check('Kronoterm: Zugangsdaten stehen im Attribut KR_Credentials', ($krCred['u'] ?? '') === 'dirk@example.invalid' && ($krCred['p'] ?? '') === 'Geheim-4711');
-check('Kronoterm: Passwort-Property danach leer, ApplyChanges ausgeloest', ($GLOBALS['ips']['properties']['KR_Password'] ?? null) === '' && ($GLOBALS['ips']['applied'] ?? false) === true);
-check('Kronoterm: nach ApplyChanges kein UpdateFormField mehr (Checkliste 9l)', ($GLOBALS['ips']['formUpdatesAfterApply'] ?? -1) === 0);
+check('Kronoterm: keine Eigenschaft geschrieben, kein ApplyChanges', ($GLOBALS['ips']['properties']['KR_Password'] ?? null) === 'Geheim-4711' && ($GLOBALS['ips']['applied'] ?? false) === false);
+check('Kronoterm: Takt läuft nach der Anmeldung', $mod->GetTimerInterval('WPHUB_UpdateTimer') > 0);
+$GLOBALS['ips']['properties']['KR_Password'] = '';
+$setAttr->invoke($mod, 'KR_Credentials', '');
+$mod->KronotermLoginWithPassword('Feld-Passwort-9');
+$krCred2 = json_decode((string)$readAttr->invoke($mod, 'KR_Credentials'), true);
+check('Kronoterm: Anmeldung mit dem Passwort aus dem Eingabefeld, Eigenschaft bleibt leer', ($krCred2['p'] ?? '') === 'Feld-Passwort-9' && $GLOBALS['ips']['properties']['KR_Password'] === '');
 $krVars = array_keys($GLOBALS['ips']['variables']);
 $krFind = fn (string $suffix) => array_values(array_filter($krVars, fn ($k) => str_ends_with((string)$k, $suffix)))[0] ?? null;
 check('Kronoterm: Anmeldung liest die Anlage (Aussentemperatur -3,5, Puffer 33,3)', $krFind('Aussentemperatur') !== null && $GLOBALS['ips']['variables'][$krFind('Aussentemperatur')]['value'] === -3.5

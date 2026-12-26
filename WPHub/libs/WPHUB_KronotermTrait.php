@@ -54,16 +54,23 @@ trait WPHUB_KronotermTrait
      */
     public function KronotermLogin(): void
     {
+        $this->KronotermLoginWithPassword('');
+    }
+
+    /** Wie LoginWithPassword(), fuer die Kronoterm Cloud (Zugangsdaten bleiben im Attribut KR_Credentials). */
+    public function KronotermLoginWithPassword(string $Password): void
+    {
         if (!$this->isKronoterm()) {
             return;
         }
         $say = function (string $message): void {
             $this->UpdateFormField('KR_TestResult', 'caption', $message);
+            $this->UpdateFormField('KR_LoginResult', 'caption', $message);
         };
         $user = trim($this->ReadPropertyString('KR_Username'));
-        $pass = $this->ReadPropertyString('KR_Password');
+        $pass = $Password !== '' ? $Password : (string)$this->ReadPropertyString('KR_Password');
         if ($user === '' || $pass === '') {
-            $say(WPHUB_Text::t('❌ Please enter username and password first and apply, then log in.'));
+            $say(WPHUB_Text::t('❌ Please enter the username above and apply, then enter the password here and log in.'));
             return;
         }
         try {
@@ -73,14 +80,17 @@ trait WPHUB_KronotermTrait
             return;
         }
         $this->WriteAttributeString('KR_Credentials', json_encode(['u' => $user, 'p' => $pass]));
+        $message = WPHUB_Text::t('✅ Logged in to the Kronoterm Cloud.');
         try {
             $this->fetchKronoterm();
             $this->SetStatus(102);
         } catch (\Throwable $e) {
+            $message = WPHUB_Text::t('⚠️ Kronoterm Cloud login worked, but reading the installation failed.');
             // Anmeldung gelungen, Abruf nicht: Zugangsdaten bleiben gespeichert, der Timer versucht es erneut.
             $this->LogMessage(WPHUB_Text::t('Kronoterm Cloud login worked, but reading the installation failed.'), KL_WARNING);
         }
-        $this->discardLoginPassword('KR_Password');
+        $say($message);
+        $this->finishLogin('KR');
     }
 
     /** Manual connectivity/inventory test, called from the config panel. */

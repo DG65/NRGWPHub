@@ -16,7 +16,7 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "Steps: 1. Enter e-mail and password → 2. Apply → 3. \"Log in and search for heat pumps\" → 4. Switch on \"WPHub active\" and apply."
+                    "caption": "Steps: 1. Enter the e-mail above and apply → 2. Enter the password at the bottom under \"Log in\" and click the button → 3. Switch on \"WPHub active\" and apply."
                 },
                 {
                     "type": "Button",
@@ -124,7 +124,7 @@
                                 "items": [
                                     {
                                         "type": "Label",
-                                        "caption": "Symcon does NOT encrypt attributes at rest. \"Safe\" here means: not visible in the form or log -- no real encryption. The password is only used for the one-time login and cleared automatically afterwards; only the access key (token) is kept. Accounts with two-factor authentication (2FA) are not supported yet."
+                                        "caption": "Symcon does NOT encrypt attributes at rest. \"Safe\" here means: not visible in the form or log -- no real encryption. The password is only used for the one-time login and is not stored; only the access key (token) is kept. Accounts with two-factor authentication (2FA) are not supported yet."
                                     }
                                 ]
                             }
@@ -139,13 +139,12 @@
                 {
                     "type": "PasswordTextBox",
                     "name": "CC_Password",
-                    "caption": "Comfort Cloud password (cleared after login)"
+                    "caption": "Password still stored from an earlier version -- delete it and apply",
+                    "visible": false
                 },
                 {
-                    "type": "Button",
-                    "name": "CC_LoginButton",
-                    "caption": "🔑  Log in and search for heat pumps",
-                    "onClick": "WPHUB_Login($id);"
+                    "type": "Label",
+                    "caption": "The password field and the login button are at the bottom of this form, under \"Log in\". Apply your entries here first."
                 },
                 {
                     "type": "Label",
@@ -237,7 +236,7 @@
                                 "items": [
                                     {
                                         "type": "Label",
-                                        "caption": "Symcon does NOT encrypt attributes at rest. \"Safe\" here means: not visible in the form or log -- no real encryption. The password is only used for the one-time login and cleared automatically afterwards; only the access key (token) is kept."
+                                        "caption": "Symcon does NOT encrypt attributes at rest. \"Safe\" here means: not visible in the form or log -- no real encryption. The password is only used for the one-time login and is not stored; only the access key (token) is kept."
                                     }
                                 ]
                             }
@@ -252,7 +251,8 @@
                 {
                     "type": "PasswordTextBox",
                     "name": "VAI_Password",
-                    "caption": "myVAILLANT password (cleared after login)"
+                    "caption": "Password still stored from an earlier version -- delete it and apply",
+                    "visible": false
                 },
                 {
                     "type": "Select",
@@ -310,10 +310,8 @@
                     ]
                 },
                 {
-                    "type": "Button",
-                    "name": "VAI_LoginButton",
-                    "caption": "🔑  Log in and search for systems",
-                    "onClick": "WPHUB_LoginVaillant($id);"
+                    "type": "Label",
+                    "caption": "The password field and the login button are at the bottom of this form, under \"Log in\". Apply your entries here first."
                 },
                 {
                     "type": "Label",
@@ -355,7 +353,7 @@
             "items": [
                 {
                     "type": "Label",
-                    "caption": "The Kronoterm Cloud has no access token: every request needs the username and password. After a successful login the module keeps both in a hidden internal field (not encrypted, but not visible in the form or the log) and clears the password field here."
+                    "caption": "The Kronoterm Cloud has no access token: every request needs the username and password. After a successful login the module keeps both in a hidden internal field (not encrypted, but not visible in the form or the log)."
                 },
                 {
                     "type": "Label",
@@ -369,13 +367,12 @@
                 {
                     "type": "PasswordTextBox",
                     "name": "KR_Password",
-                    "caption": "Kronoterm password (cleared after login)"
+                    "caption": "Password still stored from an earlier version -- delete it and apply",
+                    "visible": false
                 },
                 {
-                    "type": "Button",
-                    "name": "KR_LoginButton",
-                    "caption": "🔑  Log in to the Kronoterm Cloud",
-                    "onClick": "WPHUB_KronotermLogin($id);"
+                    "type": "Label",
+                    "caption": "The password field and the login button are at the bottom of this form, under \"Log in\". Apply your entries here first."
                 },
                 {
                     "type": "Button",
@@ -907,6 +904,95 @@
             "code": 203,
             "icon": "inactive",
             "caption": "Check control authority -- HeishaMon found active, but not yet assigned per device in the form (panel \"🔀 Control authority\")"
+        }
+    ],
+    "actions": [
+        {
+            "type": "ExpansionPanel",
+            "name": "CC_LoginPanel",
+            "caption": "🔑  Log in: Panasonic Comfort Cloud",
+            "expanded": true,
+            "visible": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "The password is only used for this login and is not stored in the settings."
+                },
+                {
+                    "type": "PasswordTextBox",
+                    "name": "CC_LoginPassword",
+                    "caption": "Password"
+                },
+                {
+                    "type": "Button",
+                    "name": "CC_LoginButton",
+                    "caption": "🔑  Log in and search for heat pumps",
+                    "onClick": "WPHUB_LoginWithPassword($id, $CC_LoginPassword);"
+                },
+                {
+                    "type": "Label",
+                    "name": "CC_LoginResult",
+                    "caption": ""
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "VAI_LoginPanel",
+            "caption": "🔑  Log in: Vaillant myVAILLANT",
+            "expanded": true,
+            "visible": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "The password is only used for this login and is not stored in the settings."
+                },
+                {
+                    "type": "PasswordTextBox",
+                    "name": "VAI_LoginPassword",
+                    "caption": "Password"
+                },
+                {
+                    "type": "Button",
+                    "name": "VAI_LoginButton",
+                    "caption": "🔑  Log in and search for systems",
+                    "onClick": "WPHUB_LoginVaillantWithPassword($id, $VAI_LoginPassword);"
+                },
+                {
+                    "type": "Label",
+                    "name": "VAI_LoginResult",
+                    "caption": ""
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "KR_LoginPanel",
+            "caption": "🔑  Log in: Kronoterm Cloud",
+            "expanded": true,
+            "visible": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "The password is only used for this login and is not stored in the settings."
+                },
+                {
+                    "type": "PasswordTextBox",
+                    "name": "KR_LoginPassword",
+                    "caption": "Password"
+                },
+                {
+                    "type": "Button",
+                    "name": "KR_LoginButton",
+                    "caption": "🔑  Log in to the Kronoterm Cloud",
+                    "onClick": "WPHUB_KronotermLoginWithPassword($id, $KR_LoginPassword);"
+                },
+                {
+                    "type": "Label",
+                    "name": "KR_LoginResult",
+                    "caption": ""
+                }
+            ]
         }
     ]
 }

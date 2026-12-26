@@ -33,7 +33,7 @@ Die Cloud kennt kein Zugriffstoken: jede Anfrage braucht Benutzername und Passwo
 
 | Punkt | Vorlage | jetzt |
 |---|---|---|
-| Passwort | Property `KR_Password` | Attribut `KR_Credentials`, Eingabefeld wird geleert |
+| Passwort | Property `KR_Password` | Attribut `KR_Credentials`; Eingabe unten im Formular (seit 0.19.1) |
 | Cookies | Temp-Datei | nur im Speicher (curl-Share) |
 | Texte im Code | teils deutsch, `t()` mit Variablen | englische Quelltexte, `quelle()`/`t()`, deutsche Fassung in `locale-de.json` |
 | Beschreibungen der Cloud-Felder | 75 KB deutsche, aus Feldnamen geratene Texte | entfallen; nur belegte Register erklärt |

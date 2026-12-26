@@ -53,7 +53,7 @@ class WPHub extends IPSModule
 
     // Stand des "Neu in Version"-Panels; bei jeder Version mit Neuigkeiten
     // hochziehen, dann erscheint das Panel wieder (pro Version dismissible).
-    const NEWS_VERSION = '0.18.0';
+    const NEWS_VERSION = '0.19.1';
 
     // Wählbare Fachpanels (SUITE.md 3a "Formular: Aufbau"): stabiler Schlüssel => Panel-Name in form.json.
     // Reihenfolge = Standardreihenfolge. 'managedby' wird nur gebaut, sobald ein Gerät bekannt ist.
@@ -208,7 +208,10 @@ class WPHub extends IPSModule
         // Objekt Praefix=>Wert (siehe MANAGED_BY_VALUES), damit mehrere
         // erkannte Geraete unabhaengig zugeordnet werden koennen. Nutzer-
         // angabe, siehe deviceManagedBy()/SetManagedBy().
+        // Seit 0.19.1 speichert SetManagedBy() im Attribut (ein Modul schreibt keine Eigenschaften);
+        // die Eigenschaft bleibt registriert und gilt, solange das Attribut leer ist (Bestand).
         $this->RegisterPropertyString('DeviceManagedBy', '{}');
+        $this->RegisterAttributeString('DeviceManagedByMap', '');
 
         // Ergebnis des Handshakes -- NICHT das Passwort selbst.
         $this->RegisterAttributeString('CC_Token', '');
@@ -294,6 +297,15 @@ class WPHub extends IPSModule
             }
         }
 
+        $this->applyTimerAndStatus();
+    }
+
+    /**
+     * Aktualisierungs-Takt und Instanzstatus passend zu Schalter und Anmeldung setzen. Wird von
+     * ApplyChanges() und nach einer erfolgreichen Anmeldung gebraucht.
+     */
+    private function applyTimerAndStatus(): void
+    {
         $active   = $this->ReadPropertyBoolean('WPHUB_Active');
         $interval = ($this->isKronoterm() ? $this->kronotermPollSeconds() : max(30, $this->ReadPropertyInteger('WPHUB_Interval')));
         $hasToken = $this->isKronoterm()
@@ -344,6 +356,7 @@ class WPHub extends IPSModule
                 'caption'  => WPHUB_Text::t('🆕 New in version %s', self::NEWS_VERSION),
                 'expanded' => true,
                 'items'    => [
+                    ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🔑 The password is now entered at the bottom of the form under "Log in" and is no longer stored in the settings. Existing logins stay as they are.')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🌡️ New: Kronoterm heat pumps via the Kronoterm Cloud (read only). Choose "Kronoterm" in the panel "🏭 Manufacturer", log in, and pick any additional Cloud values you want as variables. Built on a contribution by Dirk Allard; tested so far on one system.')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🌐 The module is now bilingual (German/English): form, messages, notes and the names of new variables follow the Symcon language.')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 📈 Logging in the Symcon archive is no longer switched on automatically. In the "General" section there is the button "Enable logging for the measured values", so you enable it deliberately (Symcon review). Logging that is already enabled stays untouched.')],
@@ -374,6 +387,18 @@ class WPHub extends IPSModule
         $this->updateFormElement($form['elements'], 'PanasonicPanel', ['visible' => ($manufacturer === 'panasonic')]);
         $this->updateFormElement($form['elements'], 'VaillantPanel', ['visible' => ($manufacturer === 'vaillant')]);
         $this->updateFormElement($form['elements'], 'KronotermPanel', ['visible' => ($manufacturer === 'kronoterm')]);
+        // Anmeldefelder stehen in `actions` (Eingabefelder ohne Eigenschaft, SUITE.md): nur der
+        // gewaehlte Hersteller, aufgeklappt solange noch nicht angemeldet.
+        $loggedIn = [
+            'CC' => $manufacturer === 'panasonic' && $this->tokenBundle() !== null,
+            'VAI' => $manufacturer === 'vaillant' && $this->vaillantTokenBundle() !== null,
+            'KR' => $manufacturer === 'kronoterm' && $this->kronotermCredentialsPresent(),
+        ];
+        foreach (['CC' => 'panasonic', 'VAI' => 'vaillant', 'KR' => 'kronoterm'] as $short => $name) {
+            $this->updateFormElement($form['actions'], $short . '_LoginPanel', ['visible' => ($manufacturer === $name), 'expanded' => !$loggedIn[$short]]);
+            // Aus frueheren Versionen noch gespeichertes Passwort: nur dann zeigen, der Nutzer loescht es selbst.
+            $this->updateFormElement($form['elements'], $short . '_Password', ['visible' => ((string)$this->ReadPropertyString($short . '_Password') !== '')]);
+        }
         $ts = $this->ReadAttributeInteger('KR_LastSuccessTs');
         $this->updateFormElement($form['elements'], 'KR_LastSuccess', [
             'caption' => $ts > 0
@@ -872,16 +897,26 @@ class WPHub extends IPSModule
      */
     public function Login()
     {
+        $this->LoginWithPassword('');
+    }
+
+    /**
+     * Anmeldung mit dem Passwort aus dem Eingabefeld unten im Formular. Das Passwort wird nirgends
+     * gespeichert. Ohne Eingabe gilt ein noch aus frueheren Versionen gespeichertes Passwort.
+     */
+    public function LoginWithPassword(string $Password)
+    {
         $say = function (string $m) {
             $this->UpdateFormField('CC_Result', 'caption', $m);
             $this->UpdateFormField('CC_Result', 'visible', true);
+            $this->UpdateFormField('CC_LoginResult', 'caption', $m);
             trigger_error('WPHUB_Login #' . $this->InstanceID . ': ' . $m, E_USER_NOTICE);
         };
 
         $email = trim($this->ReadPropertyString('CC_Email'));
-        $pass  = (string)$this->ReadPropertyString('CC_Password');
+        $pass  = $Password !== '' ? $Password : (string)$this->ReadPropertyString('CC_Password');
         if ($email === '' || $pass === '') {
-            $say(WPHUB_Text::t('❌ Please enter e-mail and password first and apply, then log in.'));
+            $say(WPHUB_Text::t('❌ Please enter the e-mail above and apply, then enter the password here and log in.'));
             return;
         }
 
@@ -900,51 +935,45 @@ class WPHub extends IPSModule
             return;
         }
 
-        // Erfolg: Token-Buendel sichern. Das Passwort wird erst ganz am Ende
-        // verworfen (discardLoginPassword()): ApplyChanges() laedt das offene
-        // Formular neu, jedes UpdateFormField() DANACH ginge verloren
-        // (Store-Review-Checkliste 9l).
+        // Erfolg: nur das Token-Buendel sichern, das Passwort bleibt nirgends stehen.
         $this->WriteAttributeString('CC_Token', json_encode($bundle));
 
         $devices = $this->refreshDevices($bundle, $client);
         if ($devices === null) {
             if ($client->agreementRequired()) {
-                // Vor SetStatus(): ApplyChanges() setzt den Status neu.
-                $this->discardLoginPassword('CC_Password');
+                // Vor SetStatus(202): applyTimerAndStatus() setzt den Status neu.
+                $this->finishLogin('CC');
                 $this->SetStatus(202);
-                $say(WPHUB_Text::t('✅ Logged in, access key saved, password discarded.') . "\n" . WPHUB_Text::t('📜 Panasonic has, however, updated its terms of use/privacy policy and requires renewed agreement from your account. Please click "Accept updated terms" below (or open the official Comfort Cloud app once and confirm there).'));
+                $say(WPHUB_Text::t('✅ Logged in, access key saved. The password is not stored.') . "\n" . WPHUB_Text::t('📜 Panasonic has, however, updated its terms of use/privacy policy and requires renewed agreement from your account. Please click "Accept updated terms" below (or open the official Comfort Cloud app once and confirm there).'));
                 return;
             }
-            $say(WPHUB_Text::t('✅ Logged in, access key saved, password discarded.') . ' ' . WPHUB_Text::t('The device list could not be loaded yet (%s) — it will be tried again on the next update run.', $client->getLastError()));
-            $this->discardLoginPassword('CC_Password');
+            $say(WPHUB_Text::t('✅ Logged in, access key saved. The password is not stored.') . ' ' . WPHUB_Text::t('The device list could not be loaded yet (%s) — it will be tried again on the next update run.', $client->getLastError()));
+            $this->finishLogin('CC');
             return;
         }
         $this->refreshDiscoverySummary();
         if (count($devices) === 0) {
-            $say(WPHUB_Text::t('✅ Logged in, access key saved, password discarded.') . ' ' . WPHUB_Text::t('But no Aquarea heat pump was found in the account. WPHub deliberately does not include air conditioners.'));
-            $this->discardLoginPassword('CC_Password');
+            $say(WPHUB_Text::t('✅ Logged in, access key saved. The password is not stored.') . ' ' . WPHUB_Text::t('But no Aquarea heat pump was found in the account. WPHub deliberately does not include air conditioners.'));
+            $this->finishLogin('CC');
             return;
         }
-        $lines = [WPHUB_Text::t('✅ Logged in, access key saved, password discarded.') . ' ' . WPHUB_Text::t('Heat pumps found:')];
+        $lines = [WPHUB_Text::t('✅ Logged in, access key saved. The password is not stored.') . ' ' . WPHUB_Text::t('Heat pumps found:')];
         foreach ($devices as $d) {
             $lines[] = '   • ' . $d['name'] . ($d['reachable'] ? '' : ' ' . WPHUB_Text::t('(currently not reachable)'));
         }
         $say(implode("\n", $lines));
-        $this->discardLoginPassword('CC_Password');
+        $this->finishLogin('CC');
     }
 
     /**
-     * Passwort-Property nach erfolgreicher Anmeldung leeren. MUSS der letzte
-     * Schritt der Login-Funktion sein: IPS_ApplyChanges() laedt das offene
-     * Formular neu (Store-Review-Checkliste 9l), das leere Passwortfeld baut
-     * GetConfigurationForm() danach ohnehin aus der Property nach. Sofort
-     * wirksam sein muss es aus Sicherheitsgruenden, ein reiner Formular-
-     * Vorschlag (UpdateFormField) wuerde das Passwort in der Property lassen.
+     * Abschluss einer gelungenen Anmeldung: Takt und Status setzen und das Eingabefeld im offenen
+     * Formular leeren. Das Modul schreibt dabei keine Eigenschaften (Store-Richtlinie: sie gehoeren
+     * dem Nutzer).
      */
-    private function discardLoginPassword(string $property): void
+    private function finishLogin(string $prefix): void
     {
-        IPS_SetProperty($this->InstanceID, $property, '');
-        IPS_ApplyChanges($this->InstanceID);
+        $this->applyTimerAndStatus();
+        $this->UpdateFormField($prefix . '_LoginPassword', 'value', '');
     }
 
     /**
@@ -1458,9 +1487,20 @@ class WPHub extends IPSModule
             : WPHUB_Text::t('%s: Who controls this heat pump?', $deviceName);
     }
 
+    /** Zuordnung je Geraet: Attribut, bei Bestandsinstanzen ersatzweise die alte Eigenschaft. */
+    private function managedByMap(): array
+    {
+        $raw = (string)$this->ReadAttributeString('DeviceManagedByMap');
+        if ($raw === '') {
+            $raw = (string)$this->ReadPropertyString('DeviceManagedBy');
+        }
+        $map = json_decode($raw, true);
+        return is_array($map) ? $map : [];
+    }
+
     private function deviceManagedBy(string $prefix): string
     {
-        $map = json_decode((string)$this->ReadPropertyString('DeviceManagedBy'), true);
+        $map = $this->managedByMap();
         $value = is_array($map) ? (string)($map[$prefix] ?? '') : '';
         return in_array($value, self::MANAGED_BY_VALUES, true) ? $value : self::MANAGED_BY_DEFAULT;
     }
@@ -1476,9 +1516,8 @@ class WPHub extends IPSModule
      */
     private function deviceManagedByIsExplicit(string $prefix): bool
     {
-        $map = json_decode((string)$this->ReadPropertyString('DeviceManagedBy'), true);
-        $value = is_array($map) ? (string)($map[$prefix] ?? '') : '';
-        return in_array($value, self::MANAGED_BY_VALUES, true);
+        $map = $this->managedByMap();
+        return in_array((string)($map[$prefix] ?? ''), self::MANAGED_BY_VALUES, true);
     }
 
     /**
@@ -1506,46 +1545,24 @@ class WPHub extends IPSModule
     }
 
     /**
-     * Setzt die Steuerhoheit fuer ein Geraet -- ausschliesslich auf Klick/
-     * Auswahl im Formular (dynamisch je Geraet erzeugtes Select, siehe
-     * GetConfigurationForm()), nie automatisch. Gleiches Muster wie
-     * SetManagedBy(): IPS_SetProperty()+IPS_ApplyChanges() ist hier der
-     * EINZIGE Persistenzweg -- ManagedBy_<prefix> ist ein rein synthetisches
-     * Formularfeld (kein eigenes RegisterProperty), die echte Property
-     * DeviceManagedBy ist ein einzelnes JSON-Objekt fuer ALLE Geraete. Der
-     * generische "Änderungen übernehmen"-Knopf am Formularende kann dieses
-     * Feld also gar nicht selbst speichern -- anders als bei
-     * AdoptMeterHubAssignment() (siehe dort), wo Ext_PowerVariable/
-     * Ext_EnergyVariable echte RegisterProperty-Felder sind.
-     *
-     * Store-Review-Fund (HeishaMon, 28.09.2026, urspruenglich an deren
-     * AdoptMeterHubAssignment() bemaengelt, dieselbe Stelle auch hier
-     * gefunden): IPS_ApplyChanges() gefolgt von UpdateFormField() auf
-     * dieselbe Formular-Session ist wirkungslos, weil ApplyChanges() das
-     * offene Formular automatisch neu laedt (Symcon-Reviewer-Zitat: "Bei
-     * ApplyChanges wird das Formular neu geladen und die UpdateFormField
-     * gehen verloren"). Der fruehere Kommentar hier hat nur begruendet, WARUM
-     * die Property-Aenderung selbst legitim ist -- das war nie die Frage,
-     * der mechanische Effekt gilt unabhaengig davon. Die vormals nachfolgenden
-     * UpdateFormField()-Aufrufe wurden deshalb entfernt: Sie waren tatsaechlich
-     * bereits wirkungslose tote Last, denn der automatische Formular-Reload
-     * nach ApplyChanges() ruft GetConfigurationForm() ohnehin neu auf, und die
-     * dort berechnete Select-Beschriftung (managedBySelectCaption()) liest
-     * bereits live von der (jetzt aktuellen) Property -- die Beschriftung ist
-     * nach dem Reload also von selbst korrekt.
+     * Setzt die Steuerhoheit fuer ein Geraet -- ausschliesslich auf Auswahl im Formular. Gespeichert
+     * wird im Attribut (ein Modul schreibt keine Eigenschaften, Store-Richtlinie); die Auswahl gilt
+     * sofort, ohne "Aenderungen uebernehmen".
      */
     public function SetManagedBy(string $prefix, string $value): void
     {
         if (!in_array($value, self::MANAGED_BY_VALUES, true)) {
             $value = self::MANAGED_BY_DEFAULT;
         }
-        $map = json_decode((string)$this->ReadPropertyString('DeviceManagedBy'), true);
-        if (!is_array($map)) {
-            $map = [];
-        }
+        $map = $this->managedByMap();
         $map[$prefix] = $value;
-        IPS_SetProperty($this->InstanceID, 'DeviceManagedBy', json_encode($map));
-        IPS_ApplyChanges($this->InstanceID);
+        $this->WriteAttributeString('DeviceManagedByMap', (string)json_encode($map));
+
+        foreach ($this->readDeviceList() as $device) {
+            if ((string)($device['prefix'] ?? '') === $prefix) {
+                $this->UpdateFormField('ManagedBy_' . $prefix, 'caption', $this->managedBySelectCaption($prefix, (string)($device['name'] ?? WPHUB_Text::t('Heat pump')), $this->heishaMonCoexistenceWarning() !== null));
+            }
+        }
     }
 
     /**
@@ -2024,16 +2041,23 @@ class WPHub extends IPSModule
      */
     public function LoginVaillant(): void
     {
+        $this->LoginVaillantWithPassword('');
+    }
+
+    /** Wie LoginWithPassword(), fuer myVAILLANT. */
+    public function LoginVaillantWithPassword(string $Password): void
+    {
         $say = function (string $m) {
             $this->UpdateFormField('VAI_Result', 'caption', $m);
             $this->UpdateFormField('VAI_Result', 'visible', true);
+            $this->UpdateFormField('VAI_LoginResult', 'caption', $m);
             trigger_error('WPHUB_LoginVaillant #' . $this->InstanceID . ': ' . $m, E_USER_NOTICE);
         };
 
         $email = trim($this->ReadPropertyString('VAI_Email'));
-        $pass  = (string)$this->ReadPropertyString('VAI_Password');
+        $pass  = $Password !== '' ? $Password : (string)$this->ReadPropertyString('VAI_Password');
         if ($email === '' || $pass === '') {
-            $say(WPHUB_Text::t('❌ Please enter e-mail and password first and apply, then log in.'));
+            $say(WPHUB_Text::t('❌ Please enter the e-mail above and apply, then enter the password here and log in.'));
             return;
         }
 
@@ -2044,8 +2068,6 @@ class WPHub extends IPSModule
             return;
         }
 
-        // Passwort erst ganz am Ende verwerfen (discardLoginPassword()),
-        // sonst gingen die UpdateFormField()-Aufrufe in $say() verloren.
         $this->WriteAttributeString('VAI_Token', json_encode($bundle));
 
         // Manuelle Anmeldung erzwingt eine frische Anlagenliste, auch wenn
@@ -2054,22 +2076,22 @@ class WPHub extends IPSModule
         $this->WriteAttributeInteger('VAI_SystemsCacheAt', 0);
         $devices = $this->refreshDevicesVaillant($bundle, $client);
         if ($devices === null) {
-            $say(WPHUB_Text::t('✅ Logged in, access key saved, password discarded.') . ' ' . WPHUB_Text::t('The system list could not be loaded yet (%s) — it will be tried again on the next update run.', $client->getLastError()));
-            $this->discardLoginPassword('VAI_Password');
+            $say(WPHUB_Text::t('✅ Logged in, access key saved. The password is not stored.') . ' ' . WPHUB_Text::t('The system list could not be loaded yet (%s) — it will be tried again on the next update run.', $client->getLastError()));
+            $this->finishLogin('VAI');
             return;
         }
         $this->refreshDiscoverySummary();
         if (count($devices) === 0) {
-            $say(WPHUB_Text::t('✅ Logged in, access key saved, password discarded.') . ' ' . WPHUB_Text::t('But no system was found in the account.'));
-            $this->discardLoginPassword('VAI_Password');
+            $say(WPHUB_Text::t('✅ Logged in, access key saved. The password is not stored.') . ' ' . WPHUB_Text::t('But no system was found in the account.'));
+            $this->finishLogin('VAI');
             return;
         }
-        $lines = [WPHUB_Text::t('✅ Logged in, access key saved, password discarded.') . ' ' . WPHUB_Text::t('Systems found:')];
+        $lines = [WPHUB_Text::t('✅ Logged in, access key saved. The password is not stored.') . ' ' . WPHUB_Text::t('Systems found:')];
         foreach ($devices as $d) {
             $lines[] = '   • ' . $d['name'] . ($d['reachable'] ? '' : ' ' . WPHUB_Text::t('(currently not reachable)'));
         }
         $say(implode("\n", $lines));
-        $this->discardLoginPassword('VAI_Password');
+        $this->finishLogin('VAI');
     }
 
     /**
