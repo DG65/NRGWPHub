@@ -1241,8 +1241,8 @@ Modul `WPHubISM8` (Präfix `WPISM8`, Anzeigename „WPHub lokal (Wolf ISM8)“, 
 nach dem Muster WPModbusHub + Gateway. Eigene Ordner `WPHubISM8/` mit eigener `locale.json` und `libs/`
 (`WPISM8_Protocol`, `WPISM8_Catalog`, `WPISM8_Text`); das Cloud-Modul `WPHub/` ist unberührt.
 
-- Quelle NUR Wolf-Anleitung 3064356_202410 (lokal: `Hersteller-Doku/Wolf/ISM8i_3064356_202410.*` im Worktree
-  elastic-joliot). Gegenprüfen mit marcschmiedchen/wolf_ism8 (MIT). **Kein Code** aus lorbetzki (keine Lizenz),
+- Quelle NUR Wolf-Anleitung 3064356_202410 (lokal: `Hersteller-Doku/Wolf/ISM8i_3064356_202410.*` im Projektordner,
+  Überblick über die Anbindungen in `Wolf-Anbindungen.md` ebenfalls dort). Gegenprüfen mit marcschmiedchen/wolf_ism8 (MIT). **Kein Code** aus lorbetzki (keine Lizenz),
   openHAB (EPL), ism7mqtt/ebusd (GPL).
 - Zwei Fehler der Anleitung, an Hardware geklärt (wolf_ism8): Heizkreis-Erkennung kommt als DP 251, nicht 351;
   Überschriften 8.7.6/8.7.7 vertauscht. Das Telegramm „alle anfordern“ (8.5) hat Frame size 0x16 bei 12 Bytes:

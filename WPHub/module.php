@@ -384,9 +384,9 @@ class WPHub extends IPSModule
 
         // Hersteller-Auswahl: nur das jeweils aktive Cloud-Panel anzeigen.
         $manufacturer = $this->ReadPropertyString('Manufacturer');
-        $this->updateFormElement($form['elements'], 'PanasonicPanel', ['visible' => ($manufacturer === 'panasonic')]);
-        $this->updateFormElement($form['elements'], 'VaillantPanel', ['visible' => ($manufacturer === 'vaillant')]);
-        $this->updateFormElement($form['elements'], 'KronotermPanel', ['visible' => ($manufacturer === 'kronoterm')]);
+        foreach ($this->manufacturerFormState($manufacturer) as $name => $params) {
+            $this->updateFormElement($form['elements'], $name, $params);
+        }
         foreach (['CC', 'VAI', 'KR'] as $short) {
             // Aus frueheren Versionen noch gespeichertes Passwort: nur dann zeigen, der Nutzer loescht es selbst.
             $this->updateFormElement($form['elements'], $short . '_Password', ['visible' => ((string)$this->ReadPropertyString($short . '_Password') !== '')]);
@@ -424,17 +424,6 @@ class WPHub extends IPSModule
             'values' => WPHUB_KronotermExtraCatalog::displayRows(
                 $cloudReport, WPHUB_KronotermExtraCatalog::savedRows($this->ReadPropertyString('KR_ExtraValues'))),
         ]);
-        // WP inlet/outlet and verified upper buffer are always read from Kronoterm.
-        // Hide the redundant inputs ONLY for this manufacturer.
-        foreach (['Ext_MainInletTempVariable', 'Ext_MainOutletTempVariable', 'Ext_BufferTempVariable'] as $field) {
-            $this->updateFormElement($form['elements'], $field, ['visible' => ($manufacturer !== 'kronoterm')]);
-        }
-        $this->updateFormElement($form['elements'], 'ExtSensorsHelp', [
-            'caption' => $manufacturer === 'kronoterm'
-                ? WPHUB_Text::t('Kronoterm: electrical power (W) and cumulative energy (kWh) come exclusively from external Symcon meters. HP inlet, HP outlet and upper buffer temperature are read automatically from the Kronoterm Cloud; they do not require external selections.')
-                : WPHUB_Text::t('The Comfort Cloud provides no real power/energy and no flow/return/buffer temperature. Here you can optionally link any existing Symcon variable (e.g. a Shelly, MeterHub, your own sensor) -- WPHub then reports the value as a real measurement in the family contract instead of leaving it empty. If a meter in MeterHub is marked with the function assignment Heat pump, WPHub suggests it here automatically.'),
-        ]);
-        $this->updateFormElement($form['elements'], 'ExtSensorsInfoButton', ['visible' => ($manufacturer !== 'kronoterm')]);
         $bufferLayout = $this->ReadPropertyString('KR_BufferLayout');
         $showHeat = in_array($bufferLayout, ['auto', 'heating', 'separate', 'combined'], true);
         $showCool = in_array($bufferLayout, ['auto', 'cooling', 'separate'], true);
@@ -609,6 +598,55 @@ class WPHub extends IPSModule
         }
         uasort($out, function ($a, $b) { return [$a['pos'], $a['idx']] <=> [$b['pos'], $b['idx']]; });
         return $out;
+    }
+
+    /**
+     * Alles im Formular, was nur vom Hersteller abhaengt: beim Aufbau und beim Umschalten der Auswahl.
+     *
+     * @return array<string,array<string,mixed>> Elementname => Formularparameter
+     */
+    private function manufacturerFormState(string $manufacturer): array
+    {
+        $state = [
+            'PanasonicPanel' => ['visible' => ($manufacturer === 'panasonic')],
+            'VaillantPanel'  => ['visible' => ($manufacturer === 'vaillant')],
+            'KronotermPanel' => ['visible' => ($manufacturer === 'kronoterm')],
+        ];
+        // WP inlet/outlet and verified upper buffer are always read from Kronoterm.
+        // Hide the redundant inputs ONLY for this manufacturer.
+        foreach (['Ext_MainInletTempVariable', 'Ext_MainOutletTempVariable', 'Ext_BufferTempVariable'] as $field) {
+            $state[$field] = ['visible' => ($manufacturer !== 'kronoterm')];
+        }
+        $state['ExtSensorsHelp'] = [
+            'caption' => $manufacturer === 'kronoterm'
+                ? WPHUB_Text::t('Kronoterm: electrical power (W) and cumulative energy (kWh) come exclusively from external Symcon meters. HP inlet, HP outlet and upper buffer temperature are read automatically from the Kronoterm Cloud; they do not require external selections.')
+                : WPHUB_Text::t('The Comfort Cloud provides no real power/energy and no flow/return/buffer temperature. Here you can optionally link any existing Symcon variable (e.g. a Shelly, MeterHub, your own sensor) -- WPHub then reports the value as a real measurement in the family contract instead of leaving it empty. If a meter in MeterHub is marked with the function assignment Heat pump, WPHub suggests it here automatically.'),
+        ];
+        $state['ExtSensorsInfoButton'] = ['visible' => ($manufacturer !== 'kronoterm')];
+        return $state;
+    }
+
+    /**
+     * WPHUB_OnChangeManufacturer($id, $Manufacturer) -- nur Anzeige: nach der Wahl sofort die passenden Abschnitte
+     * zeigen, gespeichert wird erst mit "Aenderungen uebernehmen". Im Aufbau ausgeblendete Abschnitte bleiben es.
+     */
+    public function OnChangeManufacturer(string $Manufacturer): void
+    {
+        $layout = $this->formLayout(array_keys(self::FACH_PANELS));
+        $hidden = [];
+        foreach (self::FACH_PANELS as $key => $panel) {
+            if (($layout[$key]['open'] ?? '') === 'hidden') {
+                $hidden[$panel] = true;
+            }
+        }
+        foreach ($this->manufacturerFormState($Manufacturer) as $name => $params) {
+            if (isset($hidden[$name])) {
+                continue;
+            }
+            foreach ($params as $param => $value) {
+                $this->UpdateFormField($name, $param, $value);
+            }
+        }
     }
 
     /**

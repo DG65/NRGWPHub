@@ -58,6 +58,10 @@ function IPS_GetKernelRunlevel(): int
 {
     return KR_READY;
 }
+function IPS_GetKernelVersion(): string
+{
+    return $GLOBALS['ips']['kernel'] ?? '9.0';
+}
 function Sys_GetNetworkInfo(): array
 {
     return [['IP' => '127.0.0.1'], ['IP' => '192.168.10.5']];
@@ -458,7 +462,7 @@ check('genau die vorgesehenen 21 Datenpunkte schaltbar', $writable === $expected
 $names = array_column($all->vars, 'name');
 check('Variablennamen eindeutig', count($names) === count(array_unique($names)), implode(' | ', array_diff_assoc($names, array_unique($names))));
 
-$code = (string)file_get_contents(__DIR__ . '/../WPHubISM8/module.php') . file_get_contents(__DIR__ . '/../WPHubISM8/libs/WPISM8_Catalog.php') . file_get_contents(__DIR__ . '/../WPHubISM8/libs/WPISM8_Protocol.php');
+$code = (string)file_get_contents(__DIR__ . '/../WPHubISM8/module.php') . file_get_contents(__DIR__ . '/../WPHubISM8/libs/WPISM8_Assistant.php') . file_get_contents(__DIR__ . '/../WPHubISM8/libs/WPISM8_Catalog.php') . file_get_contents(__DIR__ . '/../WPHubISM8/libs/WPISM8_Protocol.php');
 foreach (['IPS_LogMessage', 'IPS_SetProperty', 'IPS_ApplyChanges', 'CustomProfile', 'CustomPresentation', 'AC_SetLoggingStatus', 'fsockopen', 'IPS_DeleteVariable', 'IPS_CreateCategory'] as $forbidden) {
     check("kein $forbidden im Code", strpos($code, $forbidden) === false);
 }
@@ -468,6 +472,125 @@ $lib = json_decode((string)file_get_contents(__DIR__ . '/../library.json'), true
 check('library.json: nur die 8 Store-Felder', array_diff(array_keys($lib), ['id', 'author', 'name', 'url', 'compatibility', 'version', 'build', 'date']) === []);
 check('module.json gehoert zur WPHub-Bibliothek', $moduleJson['library'] === $lib['id']);
 check('Modulversion = library.json', strpos($code, "VERSION = '" . $lib['version'] . "'") !== false);
+
+
+echo "Einrichtungsassistent (ab Symcon 9.1)\n";
+$walk = function ($node, callable $f) use (&$walk): void {
+    if (is_array($node)) {
+        $f($node);
+        foreach ($node as $child) {
+            $walk($child, $f);
+        }
+    }
+};
+$findAll = function ($node, string $key, $value) use ($walk): array {
+    $out = [];
+    $walk($node, function (array $n) use (&$out, $key, $value) {
+        if (($n[$key] ?? null) === $value) {
+            $out[] = $n;
+        }
+    });
+    return $out;
+};
+$GLOBALS['ips']['kernel'] = '9.0';
+$old = newModule();
+$formOld = json_decode($old->GetConfigurationForm(), true);
+check('unter 9.1: kein Assistent, kein Knopf, Formular wie bisher', $findAll($formOld, 'name', 'Wizard') === [] && strpos((string)json_encode($formOld), 'WPISM8_Wizard') === false);
+foreach (['9.1', '10.0'] as $kv) {
+    $GLOBALS['ips']['kernel'] = $kv;
+    check("ab Symcon $kv: Assistent im Formular", count($findAll(json_decode(newModule()->GetConfigurationForm(), true), 'name', 'Wizard')) === 1);
+}
+$GLOBALS['ips']['kernel'] = '9.1';
+$w = newModule();
+$first = $findAll(json_decode($w->GetConfigurationForm(), true), 'name', 'Wizard')[0];
+$second = $findAll(json_decode($w->GetConfigurationForm(), true), 'name', 'Wizard')[0];
+check('noch nie verbunden: oeffnet sich genau einmal von selbst', $first['visible'] === true && $second['visible'] === false);
+$seen = newModule();
+rx($seen, req([[1, "\x00"]]));
+check('schon verbunden: oeffnet sich nicht von selbst', $findAll(json_decode($seen->GetConfigurationForm(), true), 'name', 'Wizard')[0]['visible'] === false);
+$pages = $first['popup']['pages'];
+check('vier Seiten in fester Folge', array_column($pages, 'name') === ['prepare', 'connection', 'devices', 'release'] && $first['popup']['initialPage'] === 'prepare');
+check('Weiter wird nie gesperrt (kein validate), nur die letzte Seite uebernimmt und schliesst', array_column($pages, 'validate') === []
+    && array_keys(array_filter($pages, fn ($p) => isset($p['onConfirm']))) === [3] && array_keys(array_filter($pages, fn ($p) => isset($p['nextPage']))) === [3] && $pages[3]['nextPage'] === -1);
+
+// Jeder Skriptaufruf: Funktion vorhanden, genaue Parameterzahl (Symcon 10), nur Variablen der eigenen Seite.
+$scripts = [];
+$bad = [];
+$checkScript = function (string $script, array $ownFields, string $where) use (&$bad, &$scripts): void {
+    $scripts[] = $script;
+    preg_match_all('/WPISM8_([A-Za-z]+)\(([^()]*(?:\([a-z]+\)[^()]*)*)\)/', $script, $calls, PREG_SET_ORDER);
+    if ($calls === []) {
+        $bad[] = "$where: kein Aufruf erkannt: $script";
+    }
+    foreach ($calls as $c) {
+        if (!method_exists('WPHubISM8', $c[1])) {
+            $bad[] = "$where: WPISM8_$c[1] fehlt";
+            continue;
+        }
+        $given = count(explode(',', $c[2]));
+        $want = (new ReflectionMethod('WPHubISM8', $c[1]))->getNumberOfParameters() + 1;
+        if ($given !== $want) {
+            $bad[] = "$where: WPISM8_$c[1] mit $given statt $want";
+        }
+    }
+    preg_match_all('/\$([A-Za-z_]+)/', $script, $vars);
+    foreach ($vars[1] as $v) {
+        if ($v !== 'id' && !in_array($v, $ownFields, true)) {
+            $bad[] = "$where: \$$v ist kein Feld dieser Seite";
+        }
+    }
+};
+$labels = [];
+foreach ($pages as $p) {
+    $items = $w->WizardItems($p['name']);
+    $names = array_values(array_filter(array_column($items, 'name')));
+    $labels[$p['name']] = $items;
+    foreach (['items', 'onConfirm'] as $k) {
+        if (isset($p[$k])) {
+            $checkScript($p[$k], $names, $p['name'] . '.' . $k);
+        }
+    }
+    foreach ($items as $i) {
+        if (isset($i['onClick'])) {
+            $checkScript($i['onClick'], $names, $p['name'] . ' Knopf');
+        }
+    }
+}
+$walk(json_decode($w->GetConfigurationForm(), true), function (array $n) use ($checkScript) {
+    if (isset($n['onClick']) && is_string($n['onClick']) && strpos($n['onClick'], 'Wizard') !== false) {
+        $checkScript($n['onClick'], [], 'Formularknopf');
+    }
+});
+check(count($scripts) . ' Skriptaufrufe: Funktion da, Parameterzahl genau, nur eigene Felder', $bad === [] && count($scripts) >= 8, implode(' | ', $bad));
+check('Seite 1 zeigt Symcon-Adresse und gespeicherten Port und dass das Modul ungetestet ist', strpos((string)json_encode($labels['prepare'], JSON_UNESCAPED_UNICODE), '192.168.10.5') !== false
+    && strpos((string)json_encode($labels['prepare']), '12004') !== false && strpos((string)json_encode($labels['prepare'], JSON_UNESCAPED_UNICODE), 'Noch nicht an einem echten ISM8 getestet') !== false);
+check('unbekannte Seite: leer statt Fehler', $w->WizardItems('gibtsnicht') === []);
+
+$boxes = fn (array $items) => array_column(array_values(array_filter($items, fn ($i) => $i['type'] === 'CheckBox')), 'value', 'name');
+check('Freigaben ab Werk aus vorbelegt', $boxes($w->WizardItems('release')) === ['WizWrite' => false, 'WizEms' => false]);
+$w->props['WriteEnabled'] = true;
+check('gespeicherte Freigabe wird vorbelegt (zweiter Durchlauf stellt nichts still um)', $boxes($w->WizardItems('release')) === ['WizWrite' => true, 'WizEms' => false]);
+$gas = fn (array $items) => strpos((string)json_encode($items, JSON_UNESCAPED_UNICODE), '⚠️') !== false;
+check('ohne erkannten Kessel keine Warnung', !$gas($w->WizardItems('release')));
+$w->attrs['Detection'] = (string)json_encode(['355' => 0x0100, '357' => 1]); // Heizgeraet 1 = CGB-2 (Gas)
+check('mit erkanntem Gaskessel Warnung auf der Freigabeseite', $gas($w->WizardItems('release')));
+$w->attrs['Detection'] = '{}';
+
+$w->formUpdates = [];
+$propsBefore = $w->props;
+$msg = $w->WizardApply(true, true);
+check('Uebernahme: nur die zwei Haekchen im Formular, keine Eigenschaft geschrieben', $w->formUpdates === [['WriteEnabled', 'value', true], ['EmsControl', 'value', true]] && $w->props === $propsBefore);
+check('Uebernahme: Hinweis "Änderungen übernehmen"', strpos($msg, 'Änderungen übernehmen') !== false, $msg);
+check('unveraendert: Meldung sagt das', strpos($w->WizardApply(true, false), 'bleiben') !== false);
+$w->formUpdates = [];
+$w->WizardRefresh('connection');
+$w->WizardRefresh('devices');
+$w->WizardRefresh('release');
+check('Erneut pruefen aktualisiert nur das Label der eigenen Seite', array_column($w->formUpdates, 0) === ['WizConnection', 'WizDevices']);
+$w->formUpdates = [];
+$w->WizardOpen();
+check('Knopf oeffnet den Assistenten auf Seite 1', $w->formUpdates === [['Wizard', 'popup.initialPage', 'prepare'], ['Wizard', 'visible', true]]);
+$GLOBALS['ips']['kernel'] = '9.0';
 
 echo "Zweisprachigkeit\n";
 $texts = [];

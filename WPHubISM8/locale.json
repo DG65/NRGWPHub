@@ -194,7 +194,32 @@
             "Off": "Aus",
             "No heat generator": "Kein Heizgerät",
             "Thermal output (heating + cooling)": "Wärmeleistung (Heizen + Kühlen)",
-            "Energy consumption (calculated)": "Energieverbrauch (hochgerechnet)"
+            "Energy consumption (calculated)": "Energieverbrauch (hochgerechnet)",
+            "New: setup assistant in four steps (from Symcon 9.1), button in the panel \"Connection\".": "Neu: Einrichtungsassistent in vier Schritten (ab Symcon 9.1), Knopf im Abschnitt „Verbindung“.",
+            "🧭 Setup assistant": "🧭 Einrichtungsassistent",
+            "Setup assistant": "Einrichtungsassistent",
+            "Cancel": "Abbrechen",
+            "Step 1 of 4 · Preparation": "Schritt 1 von 4 · Vorbereitung",
+            "Step 2 of 4 · Connection": "Schritt 2 von 4 · Verbindung",
+            "Step 3 of 4 · Devices": "Schritt 3 von 4 · Geräte",
+            "Step 4 of 4 · Permissions": "Schritt 4 von 4 · Freigaben",
+            "🔄 Check again": "🔄 Erneut prüfen",
+            "This assistant connects the Wolf ISM8 in four steps. Nothing is saved until you click \"Apply changes\" in the form.": "Dieser Assistent verbindet das Wolf ISM8 in vier Schritten. Gespeichert wird erst, wenn du im Formular „Änderungen übernehmen“ drückst.",
+            "Required: a Wolf BM-2 control unit.": "Voraussetzung: ein Wolf-Bedienmodul BM-2.",
+            "1. Open the web page of the ISM8 → Network.": "1. Die Weboberfläche des ISM8 öffnen → Netzwerk.",
+            "2. Target server IP: %s": "2. Zielserver-IP: %s",
+            "3. Target server port: %d": "3. Zielserver-Port: %d",
+            "4. Save, then disconnect the ISM8 from power and switch it on again.": "4. Speichern, dann das ISM8 stromlos machen und wieder einschalten.",
+            "This is the saved port. For another one: cancel, change it in the panel \"Connection\", apply and start the assistant again.": "Das ist der gespeicherte Port. Für einen anderen: abbrechen, im Abschnitt „Verbindung“ ändern, übernehmen und den Assistenten neu starten.",
+            "After the restart of the ISM8 it can take up to 2 minutes. You can also continue without a connection.": "Nach dem Neustart des ISM8 kann es bis zu 2 Minuten dauern. Du kannst auch ohne Verbindung weitergehen.",
+            "Variables are only created for devices that are present.": "Variablen entstehen nur für vorhandene Geräte.",
+            "Both are switched off from the factory. You can change them at any time.": "Beides ist ab Werk aus. Du kannst es jederzeit ändern.",
+            "Allow writing to the ISM8": "Schreiben an das ISM8 erlauben",
+            "Hot water setpoint, program selection, setpoint correction and ventilation. The BM-2 stores them permanently, so the module only sends changes, with a minimum interval.": "Warmwasser-Soll, Programmwahl, Sollwertkorrektur und Lüftung. Das BM-2 speichert diese dauerhaft, deshalb sendet das Modul nur Änderungen und mit Mindestabstand.",
+            "Energy management may charge hot water": "Energiemanagement darf Warmwasser laden",
+            "\"OK\" sets the two checkboxes in the form. Then click \"Apply changes\".": "„OK“ setzt die zwei Häkchen im Formular. Danach „Änderungen übernehmen“ drücken.",
+            "✅ Done. The permissions stay as they were.": "✅ Fertig. Die Freigaben bleiben, wie sie waren.",
+            "✅ The permissions are set in the form. Now click \"Apply changes\", only then are they saved.": "✅ Die Freigaben stehen im Formular. Jetzt „Änderungen übernehmen“ drücken, erst dann sind sie gespeichert."
         }
     }
 }

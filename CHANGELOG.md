@@ -1,5 +1,10 @@
 # Changelog — NRG-Stack WPHub
 
+## 0.19.2 — noch nicht veröffentlicht
+
+- **Wolf ISM8: Einrichtungsassistent** ab Symcon 9.1 (Knopf im Abschnitt „Verbindung“, öffnet sich bei einer noch nie verbundenen Instanz einmal von selbst). Vier Seiten: Vorbereitung (Zielserver-IP und -Port fürs ISM8), Verbindung, erkannte Geräte, Freigaben. Gespeichert wird nichts im Assistenten; er setzt nur die zwei Freigabe-Häkchen im Formular, danach „Änderungen übernehmen“. Unter 9.1 bleibt das Formular wie bisher, Mindestversion bleibt 9.0. **An keiner Konsole und an keinem echten ISM8 geprüft.**
+- **Cloud-Modul: Herstellerwahl wirkt sofort.** Der passende Abschnitt erscheint direkt nach der Auswahl, nicht erst nach „Übernehmen“.
+
 ## 0.19.1 (Build 106) — 26.12.2026 (nur Beta)
 
 - **Das Modul schreibt seine Eigenschaften nicht mehr selbst** (Store-Richtlinie „Eigenschaften gehören dem Nutzer“; Anstoß: EMS-Umfrage zu den Toolkit-Modulen). Betroffen waren das Leeren der Passwörter nach der Anmeldung und die Zuordnung je Gerät.

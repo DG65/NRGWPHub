@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/libs/WPISM8_Text.php';
 require_once __DIR__ . '/libs/WPISM8_Protocol.php';
 require_once __DIR__ . '/libs/WPISM8_Catalog.php';
+require_once __DIR__ . '/libs/WPISM8_Assistant.php';
 
 // ===========================================================================
 // NRG-Stack WPHub lokal (Wolf ISM8) -- zweites Geraetemodul der WPHub-Bibliothek.
@@ -31,8 +32,10 @@ require_once __DIR__ . '/libs/WPISM8_Catalog.php';
 
 class WPHubISM8 extends IPSModule
 {
-    private const VERSION = '0.19.1';
-    private const NEWS_VERSION = '0.19.0';
+    use WPISM8_Assistant;
+
+    private const VERSION = '0.19.2';
+    private const NEWS_VERSION = '0.19.2';
 
     private const SERVER_SOCKET = '{8062CF2B-600E-41D6-AD4B-1BA66C32D6ED}';
     private const TX_DATA_ID = '{C8792760-65CF-4C53-B5C7-A30FCC84FEFE}';
@@ -79,6 +82,8 @@ class WPHubISM8 extends IPSModule
         $this->RegisterAttributeInteger('EmsRunStartedAt', 0);
         $this->RegisterAttributeInteger('EmsLastStartAt', 0);
         $this->RegisterAttributeString('SeenNews', '');
+        // Einrichtungsassistent schon einmal von selbst geoeffnet
+        $this->RegisterAttributeInteger('WizardShown', 0);
 
         $this->RegisterTimer('Tick', 0, 'WPISM8_Tick($_IPS[\'TARGET\']);');
     }
@@ -599,6 +604,7 @@ class WPHubISM8 extends IPSModule
             $elements[] = [
                 'type' => 'ExpansionPanel', 'name' => 'NewsPanel', 'caption' => '🆕 New in this version', 'expanded' => true,
                 'items' => [
+                    ['type' => 'Label', 'caption' => 'New: setup assistant in four steps (from Symcon 9.1), button in the panel "Connection".'],
                     ['type' => 'Label', 'caption' => 'New module: Wolf ISM8i/ISM8e connected locally. Heat pumps (e.g. BWL-1S, CHA, FHA) provide the NRG-Stack heat pump contract; boilers, mixer circuits, solar and CWL ventilation appear as variables.'],
                     ['type' => 'Label', 'caption' => 'Not yet tested on a real ISM8. Please report errors with the debug output in the forum.'],
                     ['type' => 'Button', 'caption' => 'Got it, hide', 'onClick' => 'WPISM8_AckNews($id);'],
@@ -616,12 +622,12 @@ class WPHubISM8 extends IPSModule
         ];
         $elements[] = [
             'type' => 'ExpansionPanel', 'caption' => '🔌 Connection', 'expanded' => true,
-            'items' => [
+            'items' => array_merge($this->wizardButtons(), [
                 ['type' => 'NumberSpinner', 'name' => 'Port', 'caption' => 'Port (target server port in the ISM8)', 'minimum' => 1, 'maximum' => 65535],
                 ['type' => 'Label', 'name' => 'ConnectionInfo', 'caption' => $this->connectionInfo()],
                 ['type' => 'Label', 'name' => 'DeviceInfo', 'caption' => $this->deviceInfo()],
                 ['type' => 'Button', 'caption' => '🔄 Request all values again', 'onClick' => 'echo WPISM8_RequestAllValues($id);'],
-            ],
+            ]),
         ];
         $gasPresent = $this->gasHeatGeneratorPresent();
         $elements[] = [
@@ -648,6 +654,7 @@ class WPHubISM8 extends IPSModule
             $emsItems[] = ['type' => 'Label', 'caption' => '⚠️ A gas or oil boiler was detected on this ISM8. Check which device heats the hot water before releasing.'];
         }
         $elements[] = ['type' => 'ExpansionPanel', 'caption' => '⚡ Energy management', 'items' => $emsItems];
+        $elements = array_merge($elements, $this->wizardElements());
         return (string)json_encode(['elements' => $elements, 'actions' => []]);
     }
 

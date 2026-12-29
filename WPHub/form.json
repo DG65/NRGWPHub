@@ -68,6 +68,7 @@
                         {
                             "type": "Select",
                             "name": "Manufacturer",
+                            "onChange": "WPHUB_OnChangeManufacturer($id, $Manufacturer);",
                             "caption": "Heat pump manufacturer",
                             "options": [
                                 {

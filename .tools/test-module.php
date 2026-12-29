@@ -1175,6 +1175,27 @@ function findFormElement(array $items, string $name): ?array
     return null;
 }
 
+// Herstellerwahl: die Abschnitte erscheinen sofort, nichts wird gespeichert.
+$manSelect = findFormElement(json_decode((string)file_get_contents(__DIR__ . '/../WPHub/form.json'), true)['elements'], 'Manufacturer');
+check('Herstellerauswahl meldet die Aenderung ans Modul', ($manSelect['onChange'] ?? '') === 'WPHUB_OnChangeManufacturer($id, $Manufacturer);');
+$manUpdates = function (string $m) use ($mod): array {
+    $GLOBALS['ips']['formFieldUpdates'] = [];
+    $mod->OnChangeManufacturer($m);
+    return $GLOBALS['ips']['formFieldUpdates'];
+};
+$propsBeforeChange = $GLOBALS['ips']['properties'];
+$u = $manUpdates('vaillant');
+check('Herstellerwahl Vaillant: nur der Vaillant-Abschnitt sichtbar', $u['VaillantPanel']['visible'] === true && $u['PanasonicPanel']['visible'] === false && $u['KronotermPanel']['visible'] === false);
+$u = $manUpdates('kronoterm');
+check('Herstellerwahl Kronoterm: Abschnitt sichtbar, ueberfluessige Fuehlerfelder weg, Hinweistext passt', $u['KronotermPanel']['visible'] === true
+    && $u['Ext_BufferTempVariable']['visible'] === false && $u['ExtSensorsInfoButton']['visible'] === false && strpos($u['ExtSensorsHelp']['caption'], 'Kronoterm') === 0);
+check('Herstellerwahl speichert nichts', $GLOBALS['ips']['properties'] === $propsBeforeChange);
+$layoutBefore = $GLOBALS['ips']['properties']['FormLayout'] ?? '[]';
+$GLOBALS['ips']['properties']['FormLayout'] = json_encode([['Key' => 'vaillant', 'Hidden' => true]]);
+check('im Aufbau ausgeblendeter Abschnitt bleibt ausgeblendet', !isset($manUpdates('vaillant')['VaillantPanel']));
+$GLOBALS['ips']['properties']['FormLayout'] = $layoutBefore;
+$GLOBALS['ips']['formFieldUpdates'] = [];
+
 $meterHubDetect = new ReflectionMethod(WPHub::class, 'meterHubHeatpumpAssignment');
 $meterHubDetect->setAccessible(true);
 
