@@ -1,6 +1,6 @@
 # Changelog — NRG-Stack WPHub
 
-## 0.19.3 — noch nicht veröffentlicht
+## 0.19.3 (Build 110) — 01.01.2027 (nur Beta)
 
 - **Heizkreis 1 mit eigenen Variablen verknüpfbar** (Wunsch von Dirk): Vorlauftemperatur, Pumpe (an/aus) und Mischerstellung (%), für jeden Hersteller, im Abschnitt „Externe Sensoren & Zähler“. Sie erscheinen im Vertrag als `z1WaterTempID`, `z1PumpID` und `z1MixingValvePositionID`. Eine verknüpfte Vorlauftemperatur hat Vorrang vor dem Wert aus der Cloud. Die Verknüpfungen gelten für die ganze Instanz. An keiner echten Anlage geprüft.
 
