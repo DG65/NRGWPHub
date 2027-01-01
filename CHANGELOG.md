@@ -1,5 +1,9 @@
 # Changelog — NRG-Stack WPHub
 
+## 0.19.4 (Build 111) — 01.01.2027 (nur Beta)
+
+- **Kronoterm: „Betriebsart (normiert)“ zeigt den richtigen Text** (Fund von Dirk). Die Variable bekam das Textprofil des Rohregisters 2001, dort bedeutet 1 „Warmwasser“ statt „Heizen“. Der Wert selbst war richtig. Vorhandene Variablen werden beim nächsten Abruf berichtigt (laut Symcon-Doku; an keiner Konsole geprüft).
+
 ## 0.19.3 (Build 110) — 01.01.2027 (nur Beta)
 
 - **Heizkreis 1 mit eigenen Variablen verknüpfbar** (Wunsch von Dirk): Vorlauftemperatur, Pumpe (an/aus) und Mischerstellung (%), für jeden Hersteller, im Abschnitt „Externe Sensoren & Zähler“. Sie erscheinen im Vertrag als `z1WaterTempID`, `z1PumpID` und `z1MixingValvePositionID`. Eine verknüpfte Vorlauftemperatur hat Vorrang vor dem Wert aus der Cloud. Die Verknüpfungen gelten für die ganze Instanz. An keiner echten Anlage geprüft.

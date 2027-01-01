@@ -264,7 +264,9 @@ trait WPHUB_KronotermTrait
             }
             $profile = (string)($point['profile'] ?? '');
             $source = (string)($point['source'] ?? '');
-            if ($type === VARIABLETYPE_INTEGER) {
+            // Gibt der Mapper selbst ein Profil vor (BetriebsartNorm), gilt dieses: die Quelle ist zwar ein
+            // Rohregister, die Codes der normierten Skala bedeuten aber etwas anderes.
+            if ($type === VARIABLETYPE_INTEGER && $profile === '') {
                 $documented = WPHUB_KronotermModbusProfiles::definition($source);
                 if ($documented !== null && ($documented['kind'] ?? '') === 'code'
                     && !empty($documented['choices'])) {

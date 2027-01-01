@@ -317,6 +317,9 @@ class IPSModule
                 'value'   => null,
                 'id'      => $GLOBALS['ips']['nextVarId']++,
             ];
+        } else {
+            // wie Symcon: Name und Position bleiben, das Modulprofil wird nachgezogen
+            $GLOBALS['ips']['variables'][$ident]['profile'] = $profile;
         }
     }
     protected function SetValue(string $ident, $value): void
@@ -3126,6 +3129,18 @@ check('Kronoterm: Cloud-Ausfall loescht keinen Messwert', $GLOBALS['ips']['varia
 $krState['mode'] = 'ok';
 $mod->Update();
 check('Kronoterm: nach dem Ausfall wieder erreichbar, Status 102', $GLOBALS['ips']['variables'][$krFind('Erreichbar')]['value'] === true && $krStatus() === 102);
+
+// Betriebsart (normiert): eigenes Verbund-Profil, nicht das des Rohregisters 2001 (dort bedeutet 1 = Warmwasser).
+// Fund Dirk 01.01.2027: Wert 1 (Heizen) wurde als "Warmwasser" angezeigt.
+$krNorm = $krFind('BetriebsartNorm');
+$krRoh = $krFind('KTBetriebsfunktion');
+check('Kronoterm: BetriebsartNorm = 1 (Heizen) aus Register 2001 = 0', $krNorm !== null && $GLOBALS['ips']['variables'][$krNorm]['value'] === 1);
+check('Kronoterm: BetriebsartNorm nutzt WPHUB.BetriebsartNorm, nicht das Registerprofil', $krNorm !== null && $GLOBALS['ips']['variables'][$krNorm]['profile'] === 'WPHUB.BetriebsartNorm', (string)($GLOBALS['ips']['variables'][$krNorm]['profile'] ?? ''));
+check('Kronoterm: der Rohwert der Betriebsfunktion behaelt das Registerprofil', $krRoh !== null && str_ends_with($GLOBALS['ips']['variables'][$krRoh]['profile'], '.Integer'), (string)($GLOBALS['ips']['variables'][$krRoh]['profile'] ?? ''));
+// Bestand aus 0.18.x/0.19.x: die Variable traegt noch das falsche Profil, der naechste Abruf stellt es richtig
+$GLOBALS['ips']['variables'][$krNorm]['profile'] = $GLOBALS['ips']['variables'][$krRoh]['profile'];
+$mod->Update();
+check('Kronoterm: eine vorhandene Variable mit falschem Profil wird beim naechsten Abruf berichtigt', $GLOBALS['ips']['variables'][$krNorm]['profile'] === 'WPHUB.BetriebsartNorm');
 
 // Archivierung nur auf Klick: kein Logging-Aufruf, keine Sichtbarkeitsaenderung durch den Kronoterm-Zweig
 check('Kronoterm: der Zweig schaltet kein Logging ein', array_reduce(array_keys($GLOBALS['ips']['variables']), fn ($c, $k) => $c && (($GLOBALS['ips']['archived'][$GLOBALS['ips']['variables'][$k]['id']] ?? false) === false), true));
