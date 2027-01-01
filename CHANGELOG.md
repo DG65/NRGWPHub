@@ -1,5 +1,9 @@
 # Changelog — NRG-Stack WPHub
 
+## 0.19.3 — noch nicht veröffentlicht
+
+- **Heizkreis 1 mit eigenen Variablen verknüpfbar** (Wunsch von Dirk): Vorlauftemperatur, Pumpe (an/aus) und Mischerstellung (%), für jeden Hersteller, im Abschnitt „Externe Sensoren & Zähler“. Sie erscheinen im Vertrag als `z1WaterTempID`, `z1PumpID` und `z1MixingValvePositionID`. Eine verknüpfte Vorlauftemperatur hat Vorrang vor dem Wert aus der Cloud. Die Verknüpfungen gelten für die ganze Instanz. An keiner echten Anlage geprüft.
+
 ## 0.19.2 (Build 108) — 29.12.2026 (nur Beta)
 
 - **Wolf ISM8: Einrichtungsassistent** ab Symcon 9.1 (Knopf im Abschnitt „Verbindung“, öffnet sich bei einer noch nie verbundenen Instanz einmal von selbst). Vier Seiten: Vorbereitung (Zielserver-IP und -Port fürs ISM8), Verbindung, erkannte Geräte, Freigaben. Gespeichert wird nichts im Assistenten; er setzt nur die zwei Freigabe-Häkchen im Formular, danach „Änderungen übernehmen“. Unter 9.1 bleibt das Formular wie bisher, Mindestversion bleibt 9.0. **An keiner Konsole und an keinem echten ISM8 geprüft.**

@@ -53,7 +53,7 @@ class WPHub extends IPSModule
 
     // Stand des "Neu in Version"-Panels; bei jeder Version mit Neuigkeiten
     // hochziehen, dann erscheint das Panel wieder (pro Version dismissible).
-    const NEWS_VERSION = '0.19.1';
+    const NEWS_VERSION = '0.19.3';
 
     // Wählbare Fachpanels (SUITE.md 3a "Formular: Aufbau"): stabiler Schlüssel => Panel-Name in form.json.
     // Reihenfolge = Standardreihenfolge. 'managedby' wird nur gebaut, sobald ein Gerät bekannt ist.
@@ -203,6 +203,10 @@ class WPHub extends IPSModule
         $this->RegisterPropertyInteger('Ext_MainInletTempVariable', 0);
         $this->RegisterPropertyInteger('Ext_MainOutletTempVariable', 0);
         $this->RegisterPropertyInteger('Ext_BufferTempVariable', 0);
+        // Heizkreis 1 aus eigener Regelung (z. B. TA-Steuerung), fuer jeden Hersteller (0.19.3).
+        $this->RegisterPropertyInteger('Ext_Z1WaterTempVariable', 0);
+        $this->RegisterPropertyInteger('Ext_Z1PumpVariable', 0);
+        $this->RegisterPropertyInteger('Ext_Z1MixingValvePositionVariable', 0);
 
         // Steuerhoheit je Geraet (managedBy, contractVersion 1.15) -- JSON-
         // Objekt Praefix=>Wert (siehe MANAGED_BY_VALUES), damit mehrere
@@ -356,6 +360,7 @@ class WPHub extends IPSModule
                 'caption'  => WPHUB_Text::t('🆕 New in version %s', self::NEWS_VERSION),
                 'expanded' => true,
                 'items'    => [
+                    ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🔗 New: for heating circuit 1 you can link your own variables (flow temperature, pump, mixing valve) in the panel "🔌 External sensors & meters (optional)".')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🔑 The password is now entered in a login window and is no longer stored in the settings. Existing logins stay as they are.')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🌡️ New: Kronoterm heat pumps via the Kronoterm Cloud (read only). Choose "Kronoterm" in the panel "🏭 Manufacturer", log in, and pick any additional Cloud values you want as variables. Built on a contribution by Dirk Allard; tested so far on one system.')],
                     ['type' => 'Label', 'caption' => WPHUB_Text::t('• 🌐 The module is now bilingual (German/English): form, messages, notes and the names of new variables follow the Symcon language.')],
@@ -1215,7 +1220,11 @@ class WPHub extends IPSModule
                 // outdoorTemperatureID aus (siehe SUITE.md).
                 'outsideTempID'        => $this->contractFieldID($prefix, 'Aussentemperatur'),
                 'outdoorTemperatureID' => $this->contractFieldID($prefix, 'Aussentemperatur'), // deprecated, siehe oben
-                'z1WaterTempID'        => $this->contractFieldID($prefix, 'Zone1Ist'),
+                // Eine verknuepfte Variable hat hier Vorrang vor dem Cloud-Wert: der Nutzer hat sie
+                // bewusst gewaehlt (Messung hinter Mischer und Pumpe, Dirks TA-Steuerung).
+                'z1WaterTempID'        => $this->extVariableID('Ext_Z1WaterTempVariable') ?: $this->contractFieldID($prefix, 'Zone1Ist'),
+                'z1PumpID'             => $this->extVariableID('Ext_Z1PumpVariable'),
+                'z1MixingValvePositionID' => $this->extVariableID('Ext_Z1MixingValvePositionVariable'),
                 'z2WaterTempID'        => $this->contractFieldID($prefix, 'Zone2Ist'),
                 'z1WaterTargetTempID'  => $this->contractFieldID($prefix, 'Zone1Soll'),
                 'z2WaterTargetTempID'  => $this->contractFieldID($prefix, 'Zone2Soll'),

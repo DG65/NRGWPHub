@@ -964,6 +964,29 @@
                     "type": "SelectVariable",
                     "name": "Ext_BufferTempVariable",
                     "caption": "Sensor: buffer temperature"
+                },
+                {
+                    "type": "Label",
+                    "name": "Z1Help",
+                    "caption": "Heating circuit 1 (optional, for every manufacturer): if your own controller measures these values, link the variables here. A linked flow temperature takes precedence over the value from the cloud. With several heat pumps in one instance, the links apply to all of them."
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Ext_Z1WaterTempVariable",
+                    "caption": "Heating circuit 1: flow temperature (°C)",
+                    "validVariableTypes": [1, 2]
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Ext_Z1PumpVariable",
+                    "caption": "Heating circuit 1: pump (on/off)",
+                    "validVariableTypes": [0]
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "Ext_Z1MixingValvePositionVariable",
+                    "caption": "Heating circuit 1: mixing valve position (%)",
+                    "validVariableTypes": [1, 2]
                 }
             ]
         }

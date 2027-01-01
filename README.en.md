@@ -3,7 +3,7 @@
 # WPHub — heat pump cloud connection for Symcon
 
 ![Symcon](https://img.shields.io/badge/Symcon-PHPModul-blue)
-![Module Version](https://img.shields.io/badge/Module_Version-0.19.0-blue)
+![Module Version](https://img.shields.io/badge/Module_Version-0.19.3-blue)
 ![Symcon Version](https://img.shields.io/badge/Symcon_Version-9.0%2B-blue)
 ![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)
 [![Check Style](https://github.com/DG65/NRGWPHub/actions/workflows/check-style.yml/badge.svg)](https://github.com/DG65/NRGWPHub/actions/workflows/check-style.yml)
@@ -27,6 +27,7 @@ Panasonic has been running on a real account for several builds (Aquarea, standa
 - **Device search:** the Aquarea heat pumps of the account are found automatically; WPHub deliberately does not include air conditioners.
 - **Rich variables per heat pump:** reachability, operation (raw + normalized family enum), outdoor temperature, hot water (actual/setpoint), heating zones (actual/setpoint), quiet mode, powerful mode, eco/comfort mode, defrost mode, holiday timer, emergency modes, error count/text and daily energy (heating/cooling/hot water/total, informational only).
 - **Control authority per device** (`managedBy`): deliberately coexists with [HeishaMon](https://github.com/DG65/NRGHeishaMon) on the same system — per heat pump you choose who actually regulates.
+- **Heating circuit 1 from your own controller:** flow temperature, pump and mixing valve position can be linked to existing Symcon variables (panel "External sensors & meters", every manufacturer, applies to the whole instance). A linked flow temperature takes precedence over the value from the cloud.
 - **EMS contract:** `WPHUB_GetFunctions()` returns a `Type=>'heatpump'` entry per device (contractVersion 1.15). `PowerID`/`EnergyID` stay 0 unless linked manually to an external meter variable (e.g. from MeterHub) — the Comfort Cloud itself provides neither instantaneous power nor cumulative counters, and by the family rule energy is never extrapolated from daily values.
 - **Vaillant myVAILLANT:** its own form panel "☁️ Vaillant myVAILLANT", its own login (Keycloak/OIDC + PKCE + ALTCHA proof of work). Provides reachability, outdoor temperature, flow/buffer temperature, hot water (actual/setpoint), heating circuits 1 and 2, room temperature/humidity, system pressure, operating states and daily energy (electricity, heat generated, environmental energy) from the manufacturer's energy interface (queried only every four hours, the manufacturer's quota is limited). **Read-only by design** (no control commands). Built after the actively maintained reference [signalkraft/myPyllant](https://github.com/signalkraft/myPyllant).
 

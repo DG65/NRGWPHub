@@ -814,13 +814,26 @@ check('Ohne externen Fuehler: bufferTempID = 0', ($f['bufferTempID'] ?? -1) === 
 
 // Externe Variablen verknuepfen (z.B. Shelly, MeterHub) -- simuliert als
 // fremde IDs, die WPHub selbst nicht kennt/anlegt.
-$GLOBALS['ips']['externalVariables'] = [99001, 99002, 99003, 99004, 99005];
+// Heizkreis 1: ohne Verknuepfung bleibt der eigene Wert, Pumpe und Mischer sind 0.
+$f1z = $mod->GetFunctions()[0] ?? [];
+$ownZ1 = $f1z['z1WaterTempID'] ?? 0;
+check('Ohne Verknuepfung: z1WaterTempID ist die eigene Variable Zone1Ist', $ownZ1 > 0);
+check('Ohne Verknuepfung: z1PumpID = 0', ($f1z['z1PumpID'] ?? -1) === 0);
+check('Ohne Verknuepfung: z1MixingValvePositionID = 0', ($f1z['z1MixingValvePositionID'] ?? -1) === 0);
+$GLOBALS['ips']['externalVariables'] = [99001, 99002, 99003, 99004, 99005, 99006, 99007, 99008];
+$GLOBALS['ips']['properties']['Ext_Z1WaterTempVariable'] = 99006;
+$GLOBALS['ips']['properties']['Ext_Z1PumpVariable'] = 99007;
+$GLOBALS['ips']['properties']['Ext_Z1MixingValvePositionVariable'] = 99008;
 $GLOBALS['ips']['properties']['Ext_PowerVariable'] = 99001;
 $GLOBALS['ips']['properties']['Ext_EnergyVariable'] = 99002;
 $GLOBALS['ips']['properties']['Ext_MainInletTempVariable'] = 99003;
 $GLOBALS['ips']['properties']['Ext_MainOutletTempVariable'] = 99004;
 $GLOBALS['ips']['properties']['Ext_BufferTempVariable'] = 99005;
 $f2 = $mod->GetFunctions()[0] ?? [];
+check('Verknuepfter Heizkreis-Vorlauf hat Vorrang vor Zone1Ist', ($f2['z1WaterTempID'] ?? 0) === 99006);
+check('Verknuepfte Pumpe: z1PumpID = verknuepfte ID', ($f2['z1PumpID'] ?? 0) === 99007);
+check('Verknuepfter Mischer: z1MixingValvePositionID = verknuepfte ID', ($f2['z1MixingValvePositionID'] ?? 0) === 99008);
+check('Heizkreis 2 bleibt unberuehrt', ($f2['z2WaterTempID'] ?? -1) === ($f1z['z2WaterTempID'] ?? -2));
 check('Mit externem Zaehler: PowerID = verknuepfte ID', ($f2['PowerID'] ?? 0) === 99001);
 check('Mit externem Zaehler: EnergyID = verknuepfte ID', ($f2['EnergyID'] ?? 0) === 99002);
 check('Mit externem Zaehler: Measured = true', ($f2['Measured'] ?? false) === true);
@@ -832,12 +845,15 @@ check('Mit externem Fuehler: bufferTempID = verknuepfte ID', ($f2['bufferTempID'
 // faellt zurueck auf 0, statt eine tote ID zu melden.
 $GLOBALS['ips']['externalVariables'] = [];
 $f3 = $mod->GetFunctions()[0] ?? [];
+check('Geloeschte externe Variable: z1WaterTempID faellt auf die eigene zurueck', ($f3['z1WaterTempID'] ?? 0) === $ownZ1);
+check('Geloeschte externe Variable: z1PumpID faellt auf 0 zurueck', ($f3['z1PumpID'] ?? -1) === 0);
+check('Geloeschte externe Variable: z1MixingValvePositionID faellt auf 0 zurueck', ($f3['z1MixingValvePositionID'] ?? -1) === 0);
 check('Geloeschte externe Variable: PowerID faellt auf 0 zurueck', ($f3['PowerID'] ?? -1) === 0);
 check('Geloeschte externe Variable: Measured = false', ($f3['Measured'] ?? true) === false);
 check('Geloeschte externe Variable: mainInletTempID faellt auf 0 zurueck', ($f3['mainInletTempID'] ?? -1) === 0);
 
 // Aufraeumen fuer nachfolgende Bloecke.
-foreach (['Ext_PowerVariable', 'Ext_EnergyVariable', 'Ext_MainInletTempVariable', 'Ext_MainOutletTempVariable', 'Ext_BufferTempVariable'] as $extProp) {
+foreach (['Ext_PowerVariable', 'Ext_EnergyVariable', 'Ext_MainInletTempVariable', 'Ext_MainOutletTempVariable', 'Ext_BufferTempVariable', 'Ext_Z1WaterTempVariable', 'Ext_Z1PumpVariable', 'Ext_Z1MixingValvePositionVariable'] as $extProp) {
     $GLOBALS['ips']['properties'][$extProp] = 0;
 }
 
@@ -1189,6 +1205,8 @@ check('Herstellerwahl Vaillant: nur der Vaillant-Abschnitt sichtbar', $u['Vailla
 $u = $manUpdates('kronoterm');
 check('Herstellerwahl Kronoterm: Abschnitt sichtbar, ueberfluessige Fuehlerfelder weg, Hinweistext passt', $u['KronotermPanel']['visible'] === true
     && $u['Ext_BufferTempVariable']['visible'] === false && $u['ExtSensorsInfoButton']['visible'] === false && strpos($u['ExtSensorsHelp']['caption'], 'Kronoterm') === 0);
+check('Herstellerwahl Kronoterm: die Felder fuer Heizkreis 1 bleiben sichtbar', !isset($u['Ext_Z1WaterTempVariable']) && !isset($u['Ext_Z1PumpVariable'])
+    && !isset($u['Ext_Z1MixingValvePositionVariable']) && !isset($u['Z1Help']));
 check('Herstellerwahl speichert nichts', $GLOBALS['ips']['properties'] === $propsBeforeChange);
 $layoutBefore = $GLOBALS['ips']['properties']['FormLayout'] ?? '[]';
 $GLOBALS['ips']['properties']['FormLayout'] = json_encode([['Key' => 'vaillant', 'Hidden' => true]]);

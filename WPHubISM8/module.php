@@ -34,7 +34,7 @@ class WPHubISM8 extends IPSModule
 {
     use WPISM8_Assistant;
 
-    private const VERSION = '0.19.2';
+    private const VERSION = '0.19.3';
     private const NEWS_VERSION = '0.19.2';
 
     private const SERVER_SOCKET = '{8062CF2B-600E-41D6-AD4B-1BA66C32D6ED}';

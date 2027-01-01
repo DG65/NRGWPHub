@@ -3,7 +3,7 @@
 # WPHub — Wärmepumpen-Cloud-Anbindung für Symcon
 
 ![Symcon](https://img.shields.io/badge/Symcon-PHPModul-blue)
-![Modul Version](https://img.shields.io/badge/Modul_Version-0.19.0-blue)
+![Modul Version](https://img.shields.io/badge/Modul_Version-0.19.3-blue)
 ![Symcon Version](https://img.shields.io/badge/Symcon_Version-9.0%2B-blue)
 ![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)
 [![Check Style](https://github.com/DG65/NRGWPHub/actions/workflows/check-style.yml/badge.svg)](https://github.com/DG65/NRGWPHub/actions/workflows/check-style.yml)
@@ -27,6 +27,7 @@ Panasonic läuft seit mehreren Builds an einem echten Konto (Aquarea, Standardad
 - **Gerätesuche:** Aquarea-Wärmepumpen des Kontos werden automatisch gefunden; Klimageräte bindet WPHub bewusst nicht ein.
 - **Reichhaltige Variablen je Wärmepumpe:** Erreichbarkeit, Betrieb (roh + normiertes Verbund-Enum), Außentemperatur, Warmwasser (Ist/Soll), Heizzonen (Ist/Soll), Flüsterbetrieb, Leistungsbetrieb, Eco-/Komfortmodus, Abtaubetrieb, Urlaubstimer, Notbetrieb, Fehleranzahl/-text sowie Tagesenergie (Heizen/Kühlen/Warmwasser/Gesamt, rein informativ).
 - **Steuerhoheit je Gerät** (`managedBy`): koexistiert bewusst mit [HeishaMon](https://github.com/DG65/NRGHeishaMon) an derselben Anlage — je Wärmepumpe wählbar, wer tatsächlich regelt.
+- **Heizkreis 1 aus eigener Regelung:** Vorlauftemperatur, Pumpe und Mischerstellung lassen sich mit vorhandenen Symcon-Variablen verknüpfen (Abschnitt „Externe Sensoren & Zähler“, für jeden Hersteller, gilt für die ganze Instanz). Eine verknüpfte Vorlauftemperatur hat Vorrang vor dem Wert aus der Cloud.
 - **EMS-Vertrag:** `WPHUB_GetFunctions()` liefert je Gerät einen `Type=>'heatpump'`-Eintrag (contractVersion 1.15). `PowerID`/`EnergyID` bleiben 0, sofern nicht manuell mit einer externen Zähler-Variable (z. B. aus MeterHub) verknüpft — die Comfort Cloud selbst liefert keine Momentanleistung und keine kumulativen Zähler, und nach Verbund-Regel wird Energie nie aus Tageswerten hochgerechnet.
 - **Vaillant myVAILLANT:** eigenes Formular-Panel „☁️ Vaillant myVAILLANT", eigener Login (Keycloak/OIDC + PKCE + ALTCHA-Proof-of-Work). Liefert Erreichbarkeit, Außentemperatur, Vorlauf-/Puffertemperatur, Warmwasser (Ist/Soll), Heizkreise 1 und 2, Raumtemperatur/-feuchte, Systemdruck, Betriebszustände sowie Tagesenergie (Strom, Wärmemenge, Umweltenergie) aus der Energie-Schnittstelle des Herstellers (nur alle vier Stunden abgefragt, das Kontingent des Herstellers ist begrenzt). **Bewusst nur lesend** (keine Steuerbefehle). Gebaut nach der aktiv gepflegten Referenz [signalkraft/myPyllant](https://github.com/signalkraft/myPyllant).
 
